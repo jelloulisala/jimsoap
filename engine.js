@@ -75,8 +75,16 @@
     ['calfbw', 'Single-leg calf raise', 'bw', 'i', { calves: 1 }, 2.5],
     ['cabcrunch', 'Cable crunch', 'mc', 'i', { abs: 1 }, 2.5],
     ['wcrunch', 'Weighted crunch', 'db', 'i', { abs: 1 }, 1],
-    ['revcrunch', 'Reverse crunch', 'bw', 'i', { abs: 1 }, 2.5]
-  ].map(([id, name, eq, type, m, step]) => ({ id, name, eq, type, m, step, main: Object.keys(m)[0] }));
+    ['revcrunch', 'Reverse crunch', 'bw', 'i', { abs: 1 }, 2.5],
+    // To choose by hand. The made plan never picks these by itself.
+    ['pecdeck', 'Pec deck', 'mc', 'i', { chest: 1 }, 2.5, 1],
+    ['revpec', 'Reverse pec deck', 'mc', 'i', { shoulders: 1 }, 2.5, 1],
+    ['mrow', 'Machine row with chest pad', 'mc', 'c', { back: 1, biceps: .5 }, 2.5, 1],
+    ['hammer', 'Hammer curl', 'db', 'i', { biceps: 1 }, 1, 1],
+    ['revcurl', 'Reverse barbell curl', 'bb', 'i', { biceps: 1 }, 2.5, 1],
+    ['bulg', 'Bulgarian split squat with dumbbells', 'db', 'c', { quads: 1, glutes: 1 }, 2, 1],
+    ['legraise', 'Lying leg raise', 'bw', 'i', { abs: 1 }, 2.5, 1]
+  ].map(([id, name, eq, type, m, step, extra]) => ({ id, name, eq, type, m, step, main: Object.keys(m)[0], ...(extra ? { extra: true } : {}) }));
   const BY = Object.fromEntries(EX.map(e => [e.id, e]));
 
   const KIT = { gym: ['bb', 'mc', 'db', 'bw'], db: ['db', 'bw'], bw: ['bw', 'band'] };
@@ -104,9 +112,39 @@
     for (const d of list) { const e = { id: d.id, name: d.name, eq: d.eq, type: d.type, m: { [d.main]: 1, ...(d.also ? { [d.also]: .5 } : {}) }, step: STEP[d.eq] || 2.5, main: d.main, own: true, off: !!d.off }; EX.push(e); BY[e.id] = e; }
   }
 
+  /* Programs the person built: { id, name, days: [{ wd, name, items: [{ ex, n, lo, hi, rest, ss }] }] }.
+     wd is the weekday, n the sets, lo and hi the reps, rest the seconds between sets, ss a superset with the next exercise. */
+  const PROG = {};
+  function programs(list) { for (const k in PROG) delete PROG[k]; for (const d of list) PROG[d.id] = d; }
+  const using = p => { const g = p && p.prog && PROG[p.prog]; return g && g.days.some(d => d.items.some(i => BY[i.ex])) ? g : null; };
+  const order = g => g.days.filter(d => d.items.some(i => BY[i.ex])).sort((a, b) => a.wd - b.wd);
+  function pairs(items) { // who is paired with whom; a pair never shares an exercise with the next pair
+    const out = []; for (let i = 0; i + 1 < items.length; i++) if (items[i].ss) { out[i] = i + 1; out[i + 1] = i; i++; }
+    return out;
+  }
+  function built(g, mode) {
+    const cut = mode === 'recover' ? .5 : mode === 'busy' ? .34 : 1, seen = {};
+    for (const d of g.days) for (const i of d.items) (seen[i.ex] = seen[i.ex] || new Set()).add(i.lo + '-' + i.hi);
+    const days = order(g).map((d, n) => {
+      const L = d.items.filter(i => BY[i.ex]), P = pairs(L);
+      const items = L.map((i, k) => ({ ex: i.ex, slot: i.ex, sets: Math.max(1, Math.round(i.n * cut)), lo: i.lo, hi: i.hi, ...(i.rest ? { rest: i.rest } : {}), ...(seen[i.ex].size > 1 ? { split: true } : {}), ...(P[k] !== undefined ? { pair: L[P[k]].ex } : {}) }));
+      items.custom = true; const o = { n, wd: d.wd, prog: g.id, name: d.name, label: d.name, muscles: [...new Set(items.map(i => BY[i.ex].main))], items }; o.minutes = Math.round(daySeconds(items) / 60); return o;
+    });
+    const totals = tally(days); return { days, totals, goal: totals, low: [], custom: true };
+  }
+  // The four-week review can add or take away sets, one at a time, on the exercises of that muscle.
+  function retune(g, rows) {
+    const o = JSON.parse(JSON.stringify(g));
+    for (const r of rows) for (let d = r.to - r.from; d; d -= Math.sign(d)) {
+      const L = o.days.flatMap(x => x.items).filter(i => BY[i.ex] && BY[i.ex].main === r.m && (d > 0 ? i.n < 10 : i.n > 1)).sort((a, b) => d > 0 ? a.n - b.n : b.n - a.n);
+      if (!L.length) break; L[0].n += Math.sign(d);
+    }
+    return o;
+  }
+
   function options(muscle, eq, all) {
     const kit = KIT[eq] || KIT.gym;
-    const own = EX.filter(e => e.main === muscle && !e.off && (e.own ? all : kit.includes(e.eq)));
+    const own = EX.filter(e => e.main === muscle && !e.off && (e.own ? all : kit.includes(e.eq) && (all || !e.extra)));
     // With a full gym, body-weight versions are only offered as swaps, so they go last.
     return own.sort((a, b) => (kit.indexOf(a.eq) > 2) - (kit.indexOf(b.eq) > 2));
   }
@@ -130,7 +168,8 @@
     const paired = items.superset && iso.length > 1;
     return RULES.warmup + items.reduce((s, i) => {
       const ty = BY[i.ex].type;
-      const per = paired && ty === 'i' ? RULES.workSeconds + RULES.rest.i / 2 : RULES.workSeconds + (ty === 'c' && items.heavy ? RULES.restHeavy : RULES.rest[ty]);
+      const rest = i.rest || (ty === 'c' && items.heavy ? RULES.restHeavy : RULES.rest[ty]);
+      const per = RULES.workSeconds + ((items.custom ? i.pair : paired && ty === 'i') ? rest / 2 : rest);
       return s + i.sets * per;
     }, 0);
   }
@@ -142,9 +181,10 @@
   }
 
   function plan(p, mode) {
+    const mine = using(p); if (mine) return built(mine, mode);
     const goal = weeklyTargets(p);
     const prio = p.prio || [];
-    const days = (SPLIT[p.days] || SPLIT[3]).map((name, n) => ({ n, name, muscles: DAY[name], items: [] }));
+    const days = (p.split || SPLIT[p.days] || SPLIT[3]).map((name, n) => ({ n, name, muscles: DAY[name], items: [] }));
     const same = {};
     for (const d of days) { same[d.name] = (same[d.name] || 0) + 1; d.k = same[d.name]; }
     for (const d of days) d.label = same[d.name] > 1 ? d.name + ' ' + 'ABC'[d.k - 1] : d.name;
@@ -256,15 +296,17 @@
   function history(ex, sessions) {
     return sessions.slice().sort((a, b) => a.at - b.at).flatMap(s => {
       const e = (s.entries || []).find(x => x.ex === ex);
-      return e && e.sets.length ? [{ at: s.at, id: s.id, sets: e.sets }] : [];
+      return e && e.sets.length ? [{ at: s.at, id: s.id, sets: e.sets, rg: e.rg }] : [];
     });
   }
 
   // Replays the whole log, so editing or deleting a session always corrects the next target.
-  function target(ex, sessions, p, now) {
-    const E = BY[ex], [lo, hi] = repRange(ex, p), rirT = rirRange(ex, p)[0];
+  // rg = the reps a person set in their own program. With split, the lift has other reps on another day, and each keeps its own load.
+  function target(ex, sessions, p, now, rg) {
+    const E = BY[ex], [lo, hi] = rg && rg.lo ? [rg.lo, rg.hi] : repRange(ex, p), rirT = rirRange(ex, p)[0];
     let st = { load: null, lo, hi, fail: false, why: 'first' };
-    const h = history(ex, sessions);
+    const all = history(ex, sessions), h = rg && rg.split ? all.filter(s => s.rg && s.rg[0] === lo && s.rg[1] === hi) : all;
+    if (!h.length && all.length) { const m = best(all[all.length - 1].sets.filter(s => s.w > 0).concat({ w: 0, r: 0, rir: 0 })), w = Math.floor(m / (1 + (hi + rirT) / 30) / E.step) * E.step; if (w >= E.step) st = { ...st, load: w, why: 'other' }; }
     for (const s of h) st = step(st, working(s.sets), rirT, E.step, hi);
     const last = h[h.length - 1];
     if (last && now && now - last.at > 28 * 864e5 && st.load > 0)
@@ -286,11 +328,11 @@
     const since = p.blockStart || now;
     const weeks = (now - since) / (7 * 864e5);
     const due = weeks >= RULES.blockWeeks;
-    const inBlock = sessions.filter(s => s.at >= since);
+    const inBlock = sessions.filter(s => s.at >= since), g0 = using(p), own = g0 && built(g0).totals;
     const adherence = weeks > 0 ? Math.min(1, inBlock.length / (Math.max(1, Math.floor(weeks)) * p.days)) : 0;
     const cs = checks.filter(c => c.at >= since - 6 * 864e5);
     const rec = cs.length ? cs.reduce((s, c) => s + recovery(c), 0) / cs.length : null;
-    const rows = [], goal = weeklyTargets(p);
+    const rows = [], goal = own ? Object.fromEntries(Object.entries(own).map(([m, v]) => [m, Math.round(v)])) : weeklyTargets(p);
     for (const m in MUSCLES) {
       const tr = [];
       for (const e of EX) if (e.main === m) {
@@ -299,7 +341,7 @@
         const b = h.map(x => best(x.sets));
         tr.push((b[b.length - 1] + b[b.length - 2]) / (b[0] + b[1]));
       }
-      if (!tr.length) continue;
+      if (!tr.length || !goal[m]) continue;
       const g = tr.reduce((a, b) => a + b, 0) / tr.length;
       let f = 1, why = 'keep';
       if (g < RULES.stall) {
@@ -309,7 +351,7 @@
         else if (rec >= 3) { f = RULES.volumeStep; why = 'more'; }
         else { f = .8; why = 'less'; }
       }
-      const to = Math.round(clamp(goal[m] * f, RULES.minSets, RULES.ceiling));
+      const to = f === 1 ? goal[m] : Math.round(clamp(goal[m] * f, RULES.minSets, RULES.ceiling));
       rows.push({ m, change: (g - 1) * 100, from: goal[m], to, f: to / goal[m], why });
     }
     return { due, dueAt: since + RULES.blockWeeks * 7 * 864e5, adherence, recovery: rec, rows };
@@ -344,7 +386,8 @@
     const w = weight || p.bw, m2 = (p.height / 100) ** 2, bmi = w / m2;
     if (p.risk) return { ask: true };
     const rest = 10 * w + 6.25 * p.height - 5 * p.years + (p.sex === 'm' ? 5 : -161);
-    const burn = rest * (ACT[p.act] || ACT.sit) + 4 * w * (p.min / 60) * p.days / 7;
+    const g = using(p), D = g && built(g).days, hours = D ? D.reduce((a, d) => a + Math.min(150, d.minutes), 0) / 60 : p.min / 60 * p.days; // time in the gym each week
+    const burn = rest * (ACT[p.act] || ACT.sit) + 4 * w * hours / 7;
     let change = { gain: Math.min(250, burn * .1), cut: -Math.min(450, burn * .15), recomp: -Math.min(200, burn * .08) }[p.goal] || 0, note = '';
     if (bmi < 18.5) { change = Math.max(0, change); note = 'light'; } // never a deficit when underweight
     const kcal = round(Math.max(rest, burn - (note ? 0 : 500), burn + change + (p.kcalAdj || 0)), 10);
@@ -372,15 +415,22 @@
 
   // Seven days: what was done, what is planned, what was missed. p.wd holds training weekdays, 0 = Monday.
   function week(p, sessions, ms, now) {
-    const start = monday(ms), key = weekKey(start), today = dayStart(now), since = dayStart(p.since || now);
+    const start = monday(ms), key = weekKey(start), today = dayStart(now), mine = using(p), since = Math.max(dayStart(p.since || now), p.progAt ? dayStart(p.progAt) : 0);
     const out = Array.from({ length: 7 }, (_, i) => { const at = addDays(start, i); return { at, key: dayKey(at), today: at === today, done: [], plan: [] }; });
     const inWeek = sessions.filter(s => weekKey(s.at) === key);
     for (const s of inWeek) out[Math.round((dayStart(s.at) - start) / 864e5)].done.push(s);
     if (addDays(start, 7) <= since) return out;
+    if (mine) { // a program the person built: each session belongs to its weekday
+      order(mine).forEach((x, n) => {
+        const d0 = out[x.wd]; if (d0.at < since || inWeek.some(s => s.prog === mine.id && s.pd === x.wd) || (d0.at === dayStart(p.progAt || 0) && d0.done.some(s => s.prog !== mine.id))) return;
+        const to = p.moves && p.moves[key] ? p.moves[key][n] : undefined, d = out[to === undefined ? x.wd : to]; d.plan.push({ n, missed: d.at < today, moved: to !== undefined && to !== x.wd });
+      });
+      return out;
+    }
     // In the first week, sessions start from the first training day still ahead.
     const slots = p.wd.filter(i => out[i].at >= since);
     slots.forEach((i, n) => {
-      if (inWeek.some(s => s.day === n)) return;
+      if (inWeek.some(s => s.day === n && !s.prog)) return;
       const to = p.moves && p.moves[key] ? p.moves[key][n] : undefined, d = out[to === undefined ? i : to];
       d.plan.push({ n, missed: d.at < today, moved: to !== undefined && to !== i });
     });
@@ -388,6 +438,6 @@
   }
 
   const api = {
-    repRange, food, weightTrend, week, dayStart, addDays, dayKey, monday, MUSCLES, RULES, EX, BY, options, weeklyTargets, plan, own, target, step, history, best, e1rm, weekKey, recovery, review, needsRecovery, plates, rirRange, working };
+    repRange, food, weightTrend, week, dayStart, addDays, dayKey, monday, MUSCLES, RULES, EX, BY, options, weeklyTargets, plan, own, programs, using, built, order, pairs, retune, target, step, history, best, e1rm, weekKey, recovery, review, needsRecovery, plates, rirRange, working };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);

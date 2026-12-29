@@ -21,7 +21,9 @@
     const vals = args.map(a => a.r === undefined ? number(a.n) : lang === 'ar' ? (/\p{L}/u.test(a.r) ? '\u2068' : '\u2067') + a.r + '\u2069' : a.r); // Arabic: each name or date keeps its own direction
     return v.replace(/\[(\d):([^\]]*)\]/g, (_, i, f) => { const L = f.split('|'), a = args[i], c = rules.select(a && a.n ? +a.n.replace(/,/g, '') : 2); return lang === 'ar' ? L[{ one: 0, two: 1, few: 2 }[c] ?? 3] ?? L[L.length - 1] : L[c === 'one' ? 0 : 1] ?? L[0]; }).replace(/\{(\d)\}/g, (_, i) => vals[i] ?? '');
   }
+  let names = new Set(); // names people typed themselves stay as they are
   function find(s) { // s has no outer spaces
+    if (names.has(s)) return s;
     if (days[s]) return days[s];
     const args = [], key = s.replace(/\u00a0/g, ' ').replace(TOKEN, (m, r) => `{${args.push(r !== undefined ? { r } : { n: m }) - 1}}`);
     if (!/\p{L}/u.test(key.replace(/\{\d\}/g, ''))) return key === '{0}' && args[0].r !== undefined && lang !== 'ar' ? cap(args[0].r) : sign(local(s));
@@ -71,6 +73,6 @@
     fixed = fixed.filter(([n]) => n.nodeType === 2 ? n.ownerElement && n.ownerElement.isConnected : n.isConnected); for (const [n, en] of fixed) n.nodeType === 2 ? n.value = text(en) : n.data = text(en);
   }
   load();
-  root.L10n = { NAMES, get lang() { return lang; }, get rtl() { return lang === 'ar'; }, raw, text, html, local: s => strip(local(String(s))), date, page, missing, dec: v => comma ? String(v).replace('.', ',') : String(v), lower: s => lang === 'de' ? s : s.toLowerCase(), set(l) { lang = l; store.set(l); load(); apply(); dispatchEvent(new Event('l10n')); } };
+  root.L10n = { NAMES, mine: L => { names = new Set(L.filter(Boolean)); }, get lang() { return lang; }, get rtl() { return lang === 'ar'; }, raw, text, html, local: s => strip(local(String(s))), date, page, missing, dec: v => comma ? String(v).replace('.', ',') : String(v), lower: s => lang === 'de' ? s : s.toLowerCase(), set(l) { lang = l; store.set(l); load(); apply(); dispatchEvent(new Event('l10n')); } };
   if (typeof document !== 'undefined') { document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; }
 })(typeof window === 'undefined' ? globalThis : window);
