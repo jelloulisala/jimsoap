@@ -44,6 +44,9 @@
           const entries = d.entries.filter(e => e && E.BY[e.ex] && Array.isArray(e.sets)).map(e => ({ ex: e.ex, sets: e.sets.filter(x => x && n(x.w, 0, 2000) && n(x.r, 1, 1000) && n(x.rir, 0, 20)).map(x => ({ w: x.w, r: x.r, rir: x.rir })) })).filter(e => e.sets.length);
           if (entries.length) { const id = 's-' + Math.round(d.at); out[id] = { k: 's', id, at: d.at, day: n(d.day, 0, 6) ? d.day : 0, name: String(d.name || 'Workout').slice(0, 60), entries, ...(n(d.dur, 1, 1440) ? { dur: d.dur } : {}) }; }
         } else if (d.k === 'w' && n(d.at, 1, 1e14) && n(d.kg, 35, 250)) out['w-' + E.dayKey(d.at)] = { k: 'w', at: d.at, kg: d.kg };
+        else if (d.k === 'm') { const m = { k: 'm', at: Date.now() }; if (typeof d.name === 'string' && d.name.trim()) m.name = d.name.trim().slice(0, 24); if (typeof d.img === 'string' && d.img.length < 60000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(d.img)) m.img = d.img; if (/^[a-z0-9-]{1,24}$/.test(d.skin)) m.skin = d.skin; out.me = m; }
+        else if (d.k === 'g' && n(d.at, 1, 1e14) && E.BY[d.ex] && n(d.w, 0, 500) && n(d.r, 1, 50)) { const id = 'g-' + Math.round(d.at); out[id] = { k: 'g', id, at: d.at, ex: d.ex, w: d.w, r: d.r, ...(n(d.ok, 1, 1e14) ? { ok: d.ok } : {}) }; }
+        else if (d.k === 't' && d.got && typeof d.got === 'object') out.tro = { k: 't', at: Date.now(), got: Object.fromEntries(Object.entries(d.got).filter(([i, v]) => Object.hasOwn(window.Trophies.BY, i) && n(v, 1, 1e14))) };
         else if (d.k === 'c' && n(d.at, 1, 1e14) && ['sleep', 'sore', 'drive'].every(x => n(d[x], 1, 5))) out['c-' + E.weekKey(d.at)] = { k: 'c', at: d.at, sleep: d.sleep, sore: d.sore, drive: d.drive };
       }
       const ids = Object.keys(out); if (!ids.length) return null;
