@@ -212,9 +212,112 @@
     const k = Math.min(W / 390, H / 780); c.save(); c.translate(W / 2, H / 2); c.scale(k, k); if (t < 2.85) showOff(c, k, t); else rescue(c, t); c.restore(); hazy(c, W, H, t - 2.85); // the chalk from his hands covers the change of shot
   }
 
-  const SCENES = { a: [drift, 8.7, 6.05, 'extra.mp3'], b: [gym, 11.9, 8.5, 'extra2.mp3'] };
+  /* Third scene, on a stage. A rapper walks out of the dark, takes the mic and performs. BT is one beat of the music. */
+  const BT = 60 / 95, T0 = .17, SPOT = T0 + 16 * BT, DROP = T0 + 32 * BT, VOICE = '000147996212330001920262623823054134019779857599550000000000000000007996512200000000000000000000005899886300000000000000000000000000000000000000000000000000000000000000068677962266997229947911254217010775752455840000', FAIR = '#ebbd96', FEDGE = '#b98560', ROPE = '#33211a', beatOf = t => (t - T0) / BT, pulse = (t, n = 1) => { const x = (t - T0) / (BT * n); return Math.exp(-(x - Math.floor(x)) * 3.2); };
+  const nod = t => (1 - Math.cos(beatOf(t) * Math.PI * 2)) / 2 * (.4 * P(t, SPOT, SPOT + 2) + .6 * P(t, DROP - .02, DROP)), sway = t => Math.sin(beatOf(t) * Math.PI / 2) * (.45 * P(t, 9, 11) + .55 * P(t, DROP - .02, DROP));
+  const flow = t => { const n = (t - 13.6) * 25, i = Math.floor(n); return i < 0 || i > VOICE.length - 2 ? 0 : Math.sqrt(mix(+VOICE[i], +VOICE[i + 1], n - i) / 9); }; // his real voice opens the mouth
+  const point = t => io(P(t, 17.95, 18.4)) * (1 - io(P(t, 19.65, 20.05)));
+  const rope = (c, x0, y0, x1, y1, x2, y2, w, lit) => { const p = new Path2D(`M${x0} ${y0}Q${x1} ${y1} ${x2} ${y2}`); c.lineCap = 'round'; c.strokeStyle = '#160d0a'; c.lineWidth = w + 2.4; c.stroke(p); c.strokeStyle = lit ? '#4a3024' : ROPE; c.lineWidth = w; c.stroke(p); c.lineCap = 'butt'; c.setLineDash([1.6, 3.6]); c.strokeStyle = lit ? 'rgba(214,160,116,.5)' : 'rgba(150,104,76,.42)'; c.lineWidth = w * .72; c.stroke(p); c.setLineDash([]); };
+  // His head. o: mouth, sm: smile, shut: eyes closed. The dreads follow every move a little late.
+  function rapHead(c, t, { o, sm, shut }) {
+    const dx = l => (sway(t - l) - sway(t)) * 26 - Math.sin(t * 1.3 + l * 9) * 1.5, dy = l => (nod(t - l) - nod(t)) * 13;
+    for (let i = 0; i < 13; i++) { const q = i / 12 * 2 - 1, l = .09 + seed(i) * .1, n = Math.abs(q) < .5 ? 34 : 62 + seed(i + 20) * 26 - Math.abs(q) * 8; rope(c, q * 33, -34 - (1 - q * q) * 14, q * 56 + dx(l) * .5, 6, q * 54 + dx(l), n + dy(l), 9.5, false); }
+    for (const s of [-1, 1]) { fill(c, curve([[s * 34, -12], [s * 45, -17], [s * 49, -4], [s * 43, 12], [s * 34, 13]]), '#d3a27c'); dot(c, s * 43, 15, 3, '#ffd45e'); }
+    const jaw = o * 5, face = curve([[-34, -42], [-38, -8], [-33, 21], [-20, 45 + jaw], [0, 54 + jaw], [20, 45 + jaw], [33, 21], [38, -8], [34, -42], [0, -60]]); fill(c, face, lin(c, -38, 0, 38, 0, [0, '#d29f79'], [.45, FAIR], [1, '#f3cda9']));
+    c.save(); c.clip(face); c.fillStyle = lin(c, 0, -60, 0, -14, [0, 'rgba(70,30,20,.6)'], [1, 'rgba(70,30,20,0)']); c.fillRect(-50, -60, 100, 46); c.restore(); // the hair's shadow
+    // goatee: moustache, thin sides, full chin
+    fill(c, curve([[-14, 40 + jaw * .7], [-6, 37 + jaw * .7], [6, 37 + jaw * .7], [14, 40 + jaw * .7], [11, 50 + jaw], [0, 59 + jaw], [-11, 50 + jaw]]), '#3b261b'); line(c, `M-16 22Q-21 32 -14 ${43 + jaw}M16 22Q21 32 14 ${43 + jaw}`, '#3b261b', 4); line(c, 'M-16 21Q-8 16 0 19.500Q8 16 16 21', '#3b261b', 4.6); line(c, `M-7 ${44 + jaw}L-5 ${52 + jaw}M0 ${43 + jaw}V${55 + jaw}M7 ${44 + jaw}L5 ${52 + jaw}`, 'rgba(160,112,80,.4)', 1.4);
+    if (o > .12) { const w = 11 - o * 2.5, h = 2 + o * 8; dot(c, 0, 29 + o * 3, w, '#4a1416', h); fill(c, rr(-w * .72, 29 + o * 3 - h * .86, w * 1.44, Math.min(4, h * .7), 1.5), '#fff'); dot(c, 0, 30 + o * 3 + h * .5, w * .55, '#d9626a', h * .34); c.strokeStyle = '#b86a5e'; c.lineWidth = 2.2; c.beginPath(); c.ellipse(0, 29 + o * 3, w, h, 0, 0, 7); c.stroke(); }
+    else if (sm > .3) { fill(c, 'M-14 25Q0 31 15 23Q12 38 0 38T-14 25z', '#4a1416'); fill(c, 'M-12.500 26Q0 31.500 13.500 24.500L12 30Q0 35 -11 31z', '#fff'); } else line(c, 'M-10 29Q0 32 11 28', '#a35a50', 3.2);
+    line(c, 'M-3 -3Q-9 9 -5 12T6 11', FEDGE, 2.8);
+    for (const s of [-1, 1]) {
+      if (shut > .5) line(c, `M${s * 15 - 9} -8Q${s * 15} -3 ${s * 15 + 9} -8`, '#2a1710', 3.4);
+      else { c.save(); c.beginPath(); c.ellipse(s * 15, -8, 9.4, 6, 0, 0, 7); c.clip(); dot(c, s * 15, -8, 10, '#fff'); const ex = s * 15 + sway(t) * 2.4; dot(c, ex, -8, 5, '#6b4527'); dot(c, ex, -8, 2.6, '#120a08'); dot(c, ex + 1.8, -9.500, 1.3, '#fff'); c.fillStyle = '#cf9c76'; c.fillRect(s * 15 - 12, -16, 24, 4.6 + sm * .6); c.restore(); line(c, `M${s * 24.500} -9.500Q${s * 15} ${-14.5 + sm} ${s * 6} -8`, '#2a1710', 3.2); line(c, `M${s * 23} -4.500Q${s * 15} -.500 ${s * 8} -4`, 'rgba(140,90,62,.55)', 1.6); }
+      line(c, `M${s * 26} ${-20 - sm * 2}Q${s * 17} ${-26 - sm * 3} ${s * 6} ${-20 + o * 2}`, '#33211a', 4.8);
+    }
+    for (const [s, x0, x1, x2, y2, w, l] of [[-1, 6, 44, 46, 70, 10, .1], [1, 6, 45, 47, 64, 10, .12], [-1, 15, 54, 57, 56, 9.5, .14], [1, 15, 54, 58, 60, 9.5, .16], [-1, 24, 58, 65, 40, 9, .18], [1, 24, 60, 66, 44, 9, .15], [1, -3, 24, 27, -15, 8, .08], [-1, 2, 18, 30, -10, 8, .1]]) { rope(c, s * x0, -59 + x0 * .35, s * x1 + dx(l) * .4, -52, s * x2 + dx(l), y2 + dy(l), w, true); if (y2 > 50) dot(c, s * x2 + dx(l) * .98, y2 + dy(l) - 9, 5.6, '#e8b63c', 3.4); }
+    fill(c, curve([[-26, -52], [-12, -65], [0, -68], [12, -65], [26, -52], [10, -57], [0, -59], [-10, -57]]), '#2a1a14');
+  }
+  const mic = (c, x, y, r) => { c.save(); c.translate(x, y); c.rotate(r); fill(c, 'M-6 8H6L4 52H-4z', lin(c, -6, 0, 6, 0, [0, '#0b0c12'], [.35, '#5b6274'], [1, '#0b0c12'])); fill(c, rr(-8, 4, 16, 6, 2), '#c9a13a'); dot(c, 0, -4, 11.5, '#1a1d27'); dot(c, 0, -4, 10, rad(c, -3, -8, 14, [0, '#eef1f7'], [.5, '#98a0b2'], [1, '#4b5263'])); line(c, 'M-9 -7H9M-9.500 -2H9.500M-4 -13V5M4 -13V5', 'rgba(20,24,34,.5)', 1); c.restore(); };
+  // The whole rapper, feet on 0,0. walk: steps while he comes forward, take: his hand goes to the mic, end: he points at you
+  const ARM = [[[84, -212], [92, -158]], [[92, -222], [122, -250]], [[84, -208], [50, -238]], [[98, -262], [118, -322]], [[94, -216], [128, -206]]];
+  function rapper(c, t) {
+    const go = 1 - P(t, 6.3, 6.6), ph = beatOf(t) * 1.25, n = nod(t), w = sway(t), take = io(P(t, 6.9, 7.5)), lift = io(P(t, 8, 8.7)), end = point(t), dip = n * 7 + Math.abs(Math.sin(ph * Math.PI)) * 3 * go, hop = t > DROP ? Math.sin(((beatOf(t) * 2) % 1) * Math.PI) * 24 : 0;
+    c.save(); c.translate(w * 7, -hop); const y = dip;
+    for (const s of [-1, 1]) { const up = Math.max(0, Math.sin(ph * Math.PI + (s > 0 ? Math.PI : 0))) * go, f = [s * 34 - w * 7, -4 - up * 24 + hop * .12]; const d = `M${s * 19} ${-160 + y}Q${s * 38 + w * 3} ${-86 + y - up * 14} ${f[0]} ${f[1] - 12}`; line(c, d, '#15140f', 45); line(c, d, lin(c, s * 40 - 26, 0, s * 40 + 26, 0, [0, '#4b4a3a'], [1, '#2c2b22']), 41); fill(c, rr(s * 40 - 14 + w * 2, -104 + y - up * 10, 28, 30, 4), 'rgba(255,255,255,.07)'); fill(c, rr(f[0] - 22, f[1] - 12, 44, 18, 9), '#f4f5fa'); fill(c, rr(f[0] - 22, f[1] + 1, 44, 7, 3.5), '#8b4dff'); line(c, `M${f[0] - 9} ${f[1] - 9}H${f[0] + 9}M${f[0] - 7} ${f[1] - 4}H${f[0] + 7}`, '#9aa0b4', 2); }
+    c.translate(0, y); c.rotate(w * .035);
+    fill(c, 'M-15 -306H15V-270Q0 -258 -15 -270z', '#c08d68');
+    fill(c, curve([[-22, -291], [-46, -284], [-66, -268], [-60, -230], [-56, -180], [-58, -138], [0, -132], [58, -138], [56, -180], [60, -230], [66, -268], [46, -284], [22, -291], [0, -280]]), lin(c, -60, 0, 60, 0, [0, '#0d0d14'], [.45, '#23232f'], [1, '#12121a'])); line(c, 'M-20 -290Q0 -274 20 -290', '#34344a', 4); line(c, 'M-34 -230Q-28 -190 -34 -150M36 -236Q28 -190 34 -152M-6 -170Q2 -156 -4 -140', 'rgba(255,255,255,.07)', 4);
+    line(c, `M-24 -286Q${-20 + w * 2} -240 ${w * 5} -226Q${20 + w * 2} -240 24 -286`, '#8d6a18', 6.5); line(c, `M-24 -286Q${-20 + w * 2} -240 ${w * 5} -226Q${20 + w * 2} -240 24 -286`, '#ffd45e', 4); c.save(); c.translate(w * 5, -214 - n * 3); dot(c, 0, 0, 17, '#8d6a18'); dot(c, 0, 0, 15, '#ffd45e'); dot(c, 0, 0, 11.5, '#1a1424'); fill(c, 'M-1 -5.500V5.500L-8.500 0zM7 -5.500V5.500L-.5 0z', '#ffd45e'); c.restore(); // chain with a rewind sign
+    const arm = (s, e, h) => { const a = [s * 52, -266]; line(c, `M${e}L${h}`, FEDGE, 19); line(c, `M${e}L${h}`, FAIR, 16); line(c, `M${mix(e[0], h[0], .35) - 4} ${mix(e[1], h[1], .35) - 3}l8 6M${mix(e[0], h[0], .5) - 4} ${mix(e[1], h[1], .5) - 3}l8 6`, 'rgba(40,40,70,.6)', 2.4); line(c, `M${a}L${mix(a[0], e[0], .92)} ${mix(a[1], e[1], .92)}`, '#0a0a10', 39); line(c, `M${a}L${mix(a[0], e[0], .92)} ${mix(a[1], e[1], .92)}`, s < 0 ? '#17171f' : '#20202b', 35); };
+    // free hand: a new move on every second beat
+    const b = t < DROP ? (beatOf(t) - 21) / 2 : 100 + beatOf(t) - 32, i = Math.floor(b), pose = j => ARM[j < 0 ? 0 : j >= 99 ? [4, 3, 1, 3, 2][j % 5] : 1 + j % 2], q = io(P(b - i, 0, t < DROP ? .35 : .4)), free = lerp(lerp(pose(i - 1), pose(i), q), [[88, -206], [52, -236]], end); free[1][1] += n * 12 * (1 - end) + Math.sin(ph * Math.PI) * 9 * go; arm(1, ...free);
+    c.save(); c.translate(w * 4, -345 + n * 5); c.rotate(w * .07 + (1 - end) * n * .03); const o = flow(t), bow = io(P(t, 8.8, 9.4)) * (1 - io(P(t, 13.1, 13.5))); c.translate(0, bow * 7); rapHead(c, t, { o, sm: end, shut: bow > .5 || t > 16.7 && t < 17.4 ? 1 : 0 }); c.restore();
+    const down = end, home = [[-84, -212 + Math.sin(ph * Math.PI + 3) * 6 * go], [-92, -158 - Math.sin(ph * Math.PI) * 9 * go]], hold = lerp(lerp(home, [[-92, -222], [-46, -226]], take), lerp([[-98, -240], [-62 + w * 4, -292 + n * 4]], [[-92, -206], [-62, -196]], down), lift);
+    arm(-1, ...hold);
+    if (lift > 0) { const h = hold[1]; mic(c, h[0] + mix(8, mix(33, 12, down), lift), h[1] - mix(24, mix(22, 26, down), lift), mix(.05, mix(.98, .4, down), lift)); }
+    const fist = (p, s) => { dot(c, ...p, 13, FEDGE); dot(c, ...p, 11.5, FAIR); }; fist(hold[1], -1); if (take > .7) line(c, `M${hold[1][0] - 3} ${hold[1][1] - 7}l11 5M${hold[1][0] - 5} ${hold[1][1] - 1}l12 5M${hold[1][0] - 6} ${hold[1][1] + 5}l11 4`, FEDGE, 2);
+    const h = free[1]; if (end > .5) { const [x, y] = h; line(c, `M${x - 13} ${y - 2}Q${x - 21} ${y - 16} ${x - 15} ${y - 27}`, FEDGE, 13); line(c, `M${x - 13} ${y - 2}Q${x - 21} ${y - 16} ${x - 15} ${y - 27}`, FAIR, 10); fill(c, rr(x - 20, y - 16, 42, 36, 14), FEDGE); fill(c, rr(x - 18, y - 14, 38, 32, 12), FAIR); line(c, `M${x + 4} ${y - 1}H${x + 19}M${x + 3} ${y + 8}H${x + 18}`, FEDGE, 2.4); dot(c, x - 5, y - 4, 11.5, FEDGE); dot(c, x - 5, y - 4, 9.8, '#f6d3b2'); dot(c, x - 5, y - 6, 5.6, '#fbe3cd', 4.4); }
+    else { fist(h, 1); if (t > 13.4) { const a0 = Math.atan2(h[1] - free[0][1], h[0] - free[0][0]); for (const g of [-.5, -.17, .16, .5]) { line(c, `M${h[0] + Math.cos(a0 + g) * 8} ${h[1] + Math.sin(a0 + g) * 8}l${Math.cos(a0 + g) * 15} ${Math.sin(a0 + g) * 15}`, FEDGE, 7.4); line(c, `M${h[0] + Math.cos(a0 + g) * 8} ${h[1] + Math.sin(a0 + g) * 8}l${Math.cos(a0 + g) * 15} ${Math.sin(a0 + g) * 15}`, FAIR, 5.4); } dot(c, h[0] + 3, h[1] + 2, 3, '#ffd45e'); } }
+    c.restore();
+  }
+  let layer = null; // he is painted on his own sheet first, so that light and dark can fall on him alone
+  function lit(c, t, dark, rim, X, Y, S) {
+    const m = c.getTransform(), C = c.canvas, Z = 3; layer = layer || [document.createElement('canvas'), document.createElement('canvas')]; const [A, B] = layer;
+    const u = m.a * S, ox = m.e + X * m.a, oy = m.f + Y * m.a, x0 = Math.max(0, Math.floor(ox - 165 * u)), x1 = Math.min(C.width, Math.ceil(ox + 165 * u)), y0 = Math.max(0, Math.floor(oy - 450 * u)), y1 = Math.min(C.height, Math.ceil(oy + 22 * u)), w = x1 - x0, h = y1 - y0; if (w < 2 || h < 2) return; // only the part he covers
+    if (A.width < w || A.height < h) { A.width = Math.max(w, A.width); A.height = Math.max(h, A.height); B.width = Math.ceil(A.width / Z) + 2; B.height = Math.ceil(A.height / Z) + 2; }
+    const a = A.getContext('2d'), b = B.getContext('2d'), bw = Math.ceil(w / Z), bh = Math.ceil(h / Z); a.setTransform(1, 0, 0, 1, 0, 0); a.globalCompositeOperation = 'source-over'; a.clearRect(0, 0, w, h); a.setTransform(u, 0, 0, u, ox - x0, oy - y0); rapper(a, t); a.setTransform(1, 0, 0, 1, 0, 0);
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+    if (rim > .01) { b.globalCompositeOperation = 'source-over'; b.clearRect(0, 0, B.width, B.height); b.drawImage(A, 0, 0, w, h, 0, 0, bw, bh); b.globalCompositeOperation = 'source-in'; c.globalAlpha = rim; const e = Math.max(1.5, u * 2.6); for (const [col, dx] of [['#a06bff', -1], ['#4fd8ff', 1]]) { b.fillStyle = col; b.fillRect(0, 0, bw, bh); c.drawImage(B, 0, 0, bw, bh, x0 + dx * e, y0 - e * .7, w, h); } c.globalAlpha = 1; }
+    if (dark > 0) { a.globalCompositeOperation = 'source-atop'; a.fillStyle = `rgba(5,4,14,${dark})`; a.fillRect(0, 0, w, h); }
+    c.drawImage(A, 0, 0, w, h, x0, y0, w, h); c.restore();
+  }
+  // The camera: time, height it looks at, closeness
+  const CAM = [[0, 40, 1.06], [6, 20, 1.12], [8.4, -30, 1.45], [10.2, -36, 1.52], [13.1, -72, 1.85], [14.1, -106, 2.6], [15.9, -110, 2.85], [17.7, -62, 1.72], [19.6, -68, 1.86], [DROP, -88, 2.1], [DROP + .3, 8, .98], [21.3, 4, 1.03], [22.3, -40, 1.36]];
+  const camera = t => { let i = 0; while (i < CAM.length - 2 && t > CAM[i + 1][0]) i++; const [a, b] = [CAM[i], CAM[i + 1]], q = io(P(t, a[0], b[0])); return [mix(a[1], b[1], q), Math.exp(mix(Math.log(a[2]), Math.log(b[2]), q))]; };
+  function stage(c, W, H, t) {
+    const k = Math.min(W / 390, H / 780), [cy, S] = camera(t), on = P(t, DROP, DROP + .06), pre = P(t, .2, 3.4), sp = P(t, SPOT, SPOT + .1) * (1 - P(t, 19.95, 20.25)) * (1 - on), any = Math.max(on, sp), hit = t > DROP ? pulse(t, 2) * on : 0, kick = t > DROP ? pulse(t) * on : 0, hue = Math.floor((beatOf(t) - 32) / 2) % 3, C1 = ['150,90,255', '60,190,255', '255,80,150'][Math.max(0, hue)], C2 = ['60,200,255', '255,90,160', '150,90,255'][Math.max(0, hue)];
+    c.fillStyle = '#04030a'; c.fillRect(0, 0, W, H); c.save(); c.translate(W / 2, H / 2); c.scale(k, k); const shake = t > DROP ? Math.exp(-(t - DROP) * 5) * 7 : 0; c.translate(Math.sin(t * 83) * shake, Math.cos(t * 71) * shake);
+    c.save(); const s = S ** .72; c.scale(s, s); c.translate(0, -cy * .75); // the back of the stage
+    c.fillStyle = lin(c, 0, -420, 0, 170, [0, '#07060f'], [1, '#120d24']); c.fillRect(-520, -640, 1040, 820);
+    if (on > 0) { // video wall: a rewind sign and a level meter
+      c.fillStyle = `rgba(${C1},${on * (.16 + hit * .16)})`; c.fillRect(-250, -330, 500, 380); c.save(); c.globalAlpha = on; c.translate(0, -218); const z = 1 + hit * .07; c.scale(z, z); c.beginPath(); c.arc(0, 0, 104, 0, 7); c.lineWidth = 9; c.strokeStyle = `rgba(${C1},.95)`; c.stroke(); for (const x of [-12, 58]) { fill(c, `M${x} -52V52L${x - 64} 0z`, `rgba(${C1},.95)`); fill(c, `M${x - 7} -36V36L${x - 50} 0z`, `rgba(255,255,255,${.16 + hit * .5})`); } c.restore();
+      for (let i = 0; i < 25; i++) { const h = (12 + 74 * Math.abs(Math.sin(beatOf(t) * 1.7 + i * 1.9) * Math.cos(i * .7 + beatOf(t) * .9)) * (.45 + kick * .55)) * on; c.fillStyle = `rgba(${C2},.75)`; c.fillRect(-246 + i * 20, 46 - h, 14, h); }
+      c.fillStyle = 'rgba(4,3,12,.34)'; for (let y = -330; y < 50; y += 5) c.fillRect(-250, y, 500, 1.6); for (let x = -250; x <= 250; x += 125) c.fillRect(x - 1, -330, 2, 380);
+    }
+    for (const x of [-1, 1]) { fill(c, rr(x * 215 - 46, -70, 92, 240, 6), '#0a0a13'); for (let i = 0; i < 3; i++) { dot(c, x * 215, -30 + i * 76, 31, '#15151f'); dot(c, x * 215, -30 + i * 76, 25 + kick * 2, '#232331'); dot(c, x * 215, -30 + i * 76, 9, '#0a0a12'); } }
+    line(c, 'M-420 -372H420M-420 -346H420', '#1d1d2a', 5); let d = ''; for (let x = -420; x < 420; x += 26) d += `M${x} -372L${x + 13} -346L${x + 26} -372`; line(c, d, '#181824', 2.6);
+    c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 7; i++) { // lamps on the truss
+      const x = -240 + i * 80, a = (i - 3) * -.1 + Math.sin(beatOf(t) * Math.PI / 4 + i * 1.1) * .34 * on, p = on * (.2 + .24 * (i % 2 ? kick : hit)), L = 640, w = 58; if (p > .01) { c.save(); c.translate(x, -340); c.rotate(a); c.fillStyle = lin(c, 0, 0, 0, L, [0, `rgba(${i % 2 ? C1 : C2},${p * 1.5})`], [1, `rgba(${i % 2 ? C1 : C2},0)`]); c.beginPath(); c.moveTo(-7, 0); c.lineTo(7, 0); c.lineTo(w, L); c.lineTo(-w, L); c.fill(); c.restore(); }
+      const g = on * .9 + pre * .12; c.fillStyle = rad(c, x, -340, 26, [0, `rgba(255,255,255,${g})`], [.3, `rgba(${i % 2 ? C1 : C2},${g * .7})`], [1, `rgba(${C1},0)`]); c.fillRect(x - 26, -366, 52, 52);
+    }
+    const back = pre * (1 - sp * .55) * (1 - on); c.fillStyle = rad(c, 0, -40, 230, [0, `rgba(110,90,220,${.55 * back})`], [.5, `rgba(70,60,170,${.22 * back})`], [1, 'rgba(60,50,160,0)']); c.fillRect(-240, -280, 480, 480); c.globalCompositeOperation = 'source-over'; c.restore(); // one weak light far behind him
+    c.scale(S, S); c.translate(0, -cy);
+    c.fillStyle = lin(c, 0, 130, 0, 330, [0, '#0d0a1a'], [.4, '#1a1530'], [1, '#07060d']); c.fillRect(-560, 128, 1120, 230); c.fillStyle = rad(c, 0, 0, 1, [0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0)']);
+    c.save(); c.translate(0, 226); c.scale(1, .2); c.fillStyle = rad(c, 0, 0, 230, [0, `rgba(${any > .05 ? '255,246,232' : '120,110,220'},${any * .6 + back * .22})`], [.55, `rgba(${C1},${on * .34 + sp * .16 + back * .08})`], [1, 'rgba(80,60,200,0)']); c.beginPath(); c.arc(0, 0, 230, 0, 7); c.fill(); c.restore(); // light on the floor
+    const walk = P(t, .6, 6.4), z = mix(.34, 1, walk ** 1.5), fy = mix(140, 228, walk ** 1.5);
+    c.save(); c.translate(0, fy); c.scale(z, .16 * z); dot(c, 0, 0, 74, 'rgba(0,0,0,.55)'); c.restore();
+    for (let i = 0; i < 12; i++) puff(c, Math.sin(i * 2.4 + t * .16) * 230, 168 + seed(i) * 60 - Math.sin(t * .3 + i) * 8, 80 + seed(i + 4) * 60, .1 + on * .05 + back * .06); // low smoke
+    const ax = io(P(t, 8.1, 8.9)), st = c => { c.save(); c.translate(-44 - ax * 210, 236); c.rotate(-ax * .5); line(c, 'M0 0V-204', '#0b0c12', 7); line(c, 'M0 0V-204', '#6d7488', 3.4); fill(c, rr(-26, -5, 52, 9, 4), '#1b1e2a'); fill(c, rr(-7, -212, 14, 12, 3), '#2a2e3d'); if (t < 8) mic(c, 0, -258, 0); c.restore(); };
+    const dk = mix(.97, .8, P(t, 5, 8)) * (1 - any) + sp * .1; lit(c, t, dk, on ? .28 + hit * .3 : pre * (.75 - sp * .3), 0, fy, z); if (ax < 1) st(c); // the stand is nearer to us than he is
+    if (any > 0) { c.globalCompositeOperation = 'lighter'; c.fillStyle = lin(c, 0, -420, 0, 240, [0, `rgba(255,244,226,${.11 * on + .2 * sp})`], [1, `rgba(255,244,226,${.015 * any})`]); c.beginPath(); c.moveTo(-14, -430); c.lineTo(14, -430); c.lineTo(150, 236); c.lineTo(-150, 236); c.fill(); c.globalCompositeOperation = 'source-over'; } // the spotlight
+    for (const at of [DROP]) { const a = t - at; if (a > 0 && a < 1.7) for (const x of [-1, 1]) for (let i = 0; i < 16; i++) { const g = a - i * .035; if (g > 0) puff(c, x * (158 + seed(i) * 26 * g), 220 - Math.min(1, g * 2.3) * (330 - i * 9), 26 + g * 70, .62 * (1 - a / 1.7)); } } // smoke jets
+    if (any > 0) for (let i = 0; i < 34; i++) { const y = ((seed(i) * 700 + t * (12 + seed(i + 9) * 18)) % 700); c.fillStyle = `rgba(255,255,255,${.12 + seed(i + 3) * .25})`; c.fillRect(seed(i + 60) * 560 - 280 + Math.sin(t + i) * 9, 240 - y, 1.8, 1.8); }
+    c.restore(); c.save(); c.translate(W / 2, H); const u = Math.max(1, S ** .55) * k, sink = P(S, 1.25, 2.1) * 170; c.scale(u, u); c.translate(0, sink); // the crowd, close to the camera
+    const wd = W / u / 2 + 40, cheer = Math.max(P(t, DROP - .1, DROP + .2), .2 * P(t, 2, 4) + .5 * io(P(t, SPOT, SPOT + 1.2))); for (const [row, y0, col, n] of [[0, -78, '#0d0a1d', 9], [1, -34, '#05040c', 7]]) for (let i = 0; i < n; i++) {
+      const id = i + row * 20, x = (i + .5 + (seed(id) - .5) * .5) / n * wd * 2 - wd, j = Math.sin(beatOf(t) * Math.PI + seed(id + 5) * .7) ** 2 * 13 * on, y = y0 - j + seed(id + 2) * 16, r = 24 + row * 7;
+      c.fillStyle = col; dot(c, x, y, r, col, r * 1.15); fill(c, curve([[x - r * 2, 120], [x - r * 1.7, y + r * 1.7], [x - r * .5, y + r], [x + r * .5, y + r], [x + r * 1.7, y + r * 1.7], [x + r * 2, 120]]), col);
+      if (seed(id + 11) < .72) { const s = seed(id + 12) < .5 ? -1 : 1, hx = x + s * (r * 1.7 + Math.sin(beatOf(t) * Math.PI / 2 + id * .3) * 7 * any), hy = y + 60 - cheer * (118 + seed(id + 13) * 34) - j * .8; line(c, `M${x + s * r * 1.4} ${y + 70}Q${x + s * r * 2.1} ${y + 10} ${hx} ${hy}`, col, 13 + row * 3); dot(c, hx, hy - 4, 11 + row * 2, col); if (seed(id + 14) < .4) { fill(c, rr(hx - 9, hy - 34, 18, 30, 3), col); fill(c, rr(hx - 7, hy - 31, 14, 24, 2), `rgba(200,220,255,${.25 + cheer * .55})`); } else for (const g of [-.35, 0, .35]) line(c, `M${hx} ${hy - 6}l${Math.sin(g) * 20} ${-Math.cos(g) * 20}`, col, 5.5); }
+      c.strokeStyle = `rgba(${C2},${on * .5 * (1 - row * .5)})`; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, r, r * 1.15, 0, Math.PI * 1.15, Math.PI * 1.85); c.stroke();
+    }
+    c.restore(); const fl = t > DROP ? Math.exp(-(t - DROP) * 7) : 0; if (fl > .01) { c.fillStyle = `rgba(255,250,240,${fl * .85})`; c.fillRect(0, 0, W, H); } // one flash when the beat drops
+    const bk = Math.max(1 - P(t, 0, .8), P(t, 22, 22.28)); if (bk > 0) { c.fillStyle = `rgba(4,3,10,${bk})`; c.fillRect(0, 0, W, H); }
+  }
+
+  const SCENES = { a: [drift, 8.7, 6.05, 'extra.mp3'], b: [gym, 11.9, 8.5, 'extra2.mp3'], c: [stage, 22.3, 17.9, 'extra3.mp3', 1.8] };
   const sum = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const ch of s) { const n = ch.charCodeAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return ((b >>> 0).toString(36) + (a >>> 0).toString(36)); };
-  const KEYS = { 'pn6emaafpu6w': 'a', '1p7gd2g118daz0': 'b' };
+  const KEYS = { 'pn6emaafpu6w': 'a', '1p7gd2g118daz0': 'b', 'pijznk2oe0r9': 'c' };
   const which = name => KEYS[sum(String(name || '').toLowerCase().replace(/\s+/g, ''))] || null;
   // The phone only lets sound start from a tap, so this has to run inside it. go(from) starts it, off(d) fades it out.
   // 'playback' is heard even when an iPhone is on silent. Afterwards the app goes back to 'ambient', which leaves music alone.
@@ -235,10 +338,10 @@
   }
   // Plays over everything. A tap skips it. Resolves when it has gone.
   function play(id, still) {
-    const [draw, len, from, src] = SCENES[id], snd = sound(src);
+    const [draw, len, from, src, fine = 2.5] = SCENES[id], snd = sound(src);
     return new Promise(done => {
       const box = document.createElement('div'), cv = document.createElement('canvas'), c = cv.getContext('2d'); box.id = 'extra'; box.append(cv); box.style.cssText = 'position:fixed;inset:0;z-index:99;background:#06050e;touch-action:none'; cv.style.cssText = 'display:block;width:100%;height:100%'; document.body.append(box);
-      const W = box.clientWidth, H = box.clientHeight, w = Math.min(W, H * .75), d = Math.min(2.5, devicePixelRatio || 1); cv.width = W * d; cv.height = H * d; let t0 = null, over = false; const paint = t => { c.setTransform(d, 0, 0, d, (W - w) / 2 * d, 0); c.clearRect(-W, 0, W * 3, H); c.save(); c.beginPath(); c.rect(0, 0, w, H); c.clip(); draw(c, w, H, t); c.restore(); }; paint(still ? from : 0); box.animate([{ opacity: 0 }, { opacity: 1 }], 260);
+      const W = box.clientWidth, H = box.clientHeight, w = Math.min(W, H * .75), d = Math.min(fine, devicePixelRatio || 1); cv.width = W * d; cv.height = H * d; let t0 = null, over = false; const paint = t => { c.setTransform(d, 0, 0, d, (W - w) / 2 * d, 0); c.clearRect(-W, 0, W * 3, H); c.save(); c.beginPath(); c.rect(0, 0, w, H); c.clip(); draw(c, w, H, t); c.restore(); }; paint(still ? from : 0); box.animate([{ opacity: 0 }, { opacity: 1 }], 260);
       const end = e => { if (over) return; over = true; const d = e === true ? .75 : .35; snd.off(d); document.removeEventListener('visibilitychange', hid); const a = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: d * 1000, fill: 'both' }); a.onfinish = () => { box.remove(); }; done(); };
       const hid = () => { if (document.hidden) end(); }; document.addEventListener('visibilitychange', hid);
       const f = now => { if (over) return; if (t0 === null) { t0 = now; snd.go(still ? from : 0); } const t = (now - t0) / 1000 + (still ? from : 0); if (t >= len) return end(true); paint(t); requestAnimationFrame(f); };
