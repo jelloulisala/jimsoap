@@ -1,6 +1,6 @@
 /* Jimsoap: screens. Rules live in engine.js, saving in store.js, drawing in ui.js. */
 {
-  const VERSION = '1.4', E = Engine, S = Store, T = Trophies, { $, esc, ico, body, thumb, bell, ring, spark, line, countUp, N, sheet, close, still, dlg } = UI;
+  const VERSION = '1.5', E = Engine, S = Store, T = Trophies, { $, esc, ico, body, thumb, bell, ring, spark, line, countUp, N, sheet, close, still, dlg } = UI;
   const copy = S.copy, $$ = s => [...document.querySelectorAll(s)], main = $('#main');
   const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) && n >= 0 ? n : null; };
   const kg = v => String(Math.round(v * 100) / 100), fmt = n => Math.round(n).toLocaleString('en-GB'), one = (n, a, b) => `${n} ${n === 1 ? a : b}`;
@@ -622,14 +622,11 @@
     for (const r of runs) r.cancel(); runs = []; if (ghost) ghost.remove(); ghost = null;
     if (!main.animate || !main.firstChild) return draw();
     const app = $('#app'), box = main.getBoundingClientRect(), g = ghost = document.createElement('div'); g.id = 'ghost'; g.inert = true; g.setAttribute('aria-hidden', 'true');
-    const old = document.createElement('div'), pane = document.createElement('div'), edge = document.createElement('div'); old.style.transform = `translateY(${box.top}px)`; old.append(...main.childNodes); pane.className = 'pane'; pane.append(old); g.append(pane);
-    main.classList.add('slid'); draw(); scrollTo(0, 0); app.append(g); app.classList.add('sw'); g.style.left = app.getBoundingClientRect().left + 'px'; g.style.width = main.clientWidth + 'px';
+    g.append(...main.childNodes); // same place and same build as the page itself, so Safari draws both alike
+    main.classList.add('slid'); draw(); scrollTo(0, 0); app.append(g); app.classList.add('sw'); g.style.top = box.top + 'px'; g.style.width = main.clientWidth + 'px';
     const o = { duration: 480, easing: 'cubic-bezier(.4,.08,.12,1)', fill: 'both' }, x = v => ({ transform: `translate3d(${v * 100}%,0,0)` });
     if (still.matches) runs = [g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'both' }), main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, fill: 'both' })]; // Reduce Motion: a fade instead
-    else {
-      edge.className = 'edge'; g.append(edge); edge.style[way > 0 ? 'left' : 'right'] = '100%'; const e = (s, opacity, offset) => ({ transform: `translateX(${-way * 50}%) scaleX(${s})`, opacity, offset });
-      runs = [g.animate([x(0), x(-way)], o), main.animate([x(way), x(0)], o), edge.animate([e(.4, 0, 0), e(1.25, 1, .2), e(1, 1, .5), e(.5, 0, .85), e(.5, 0, 1)], { ...o, easing: 'linear' })];
-    }
+    else runs = [g.animate([x(0), x(-way)], o), main.animate([x(way), x(0)], o)];
     const mine = runs; for (const r of mine) { r.pause(); r.currentTime = 0; }
     // Starts once frames arrive on time again, which means that both pages have been drawn.
     const t0 = performance.now(); let last = t0, n = 0;
