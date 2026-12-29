@@ -32,18 +32,18 @@
   const nav = $('#nav'), row = nav.querySelector('div'), tabs = [...row.querySelectorAll('a')], lens = document.createElement('i');
   lens.className = 'lens'; lens.setAttribute('aria-hidden', 'true'); row.prepend(lens);
   const small = matchMedia('(max-width:1023px)'); let held = null, slid = false, skip = false;
-  const at = i => row.style.setProperty('--at', i);
+  const dir = () => document.documentElement.dir === 'rtl' ? -1 : 1, at = i => row.style.setProperty('--at', i);
   // The lens stretches along its way and settles, like a drop of liquid.
   const glide = i => {
-    const w = lens.offsetWidth, m = getComputedStyle(lens).transform, a = w && m !== 'none' ? new DOMMatrix(m).m41 / w : i, far = Math.abs(i - a); at(i);
+    const w = lens.offsetWidth, m = getComputedStyle(lens).transform, a = w && m !== 'none' ? new DOMMatrix(m).m41 / w * dir() : i, far = Math.abs(i - a); at(i);
     if (!w || far < .02 || !lens.animate || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-    const f = (x, sx, sy) => ({ transform: `translateX(${x * 100}%) scale(${sx},${sy})` }), s = Math.sign(i - a);
+    const f = (x, sx, sy) => ({ transform: `translateX(${x * 100 * dir()}%) scale(${sx},${sy})` }), s = Math.sign(i - a);
     for (const r of lens.getAnimations()) r.cancel();
     lens.animate([f(a, 1, 1), { ...f(a + (i - a) * .5, 1.18 + far * .16, .88), offset: .34 }, { ...f(i + s * .05, .93, 1.07), offset: .72 }, f(i, 1, 1)], { duration: 460 + far * 40, easing: 'cubic-bezier(.35,.1,.25,1)' });
   };
   const sync = () => { const i = tabs.findIndex(t => t.hasAttribute('aria-current')); if (i >= 0 && held === null && +row.style.getPropertyValue('--at') !== i) glide(i); };
   new MutationObserver(sync).observe(row, { subtree: true, attributes: true, attributeFilter: ['aria-current'] }); sync();
-  const spot = e => { const b = row.getBoundingClientRect(); return Math.max(0, Math.min(tabs.length - 1, (e.clientX - b.left) / b.width * tabs.length - .5)); };
+  const spot = e => { const b = row.getBoundingClientRect(); return Math.max(0, Math.min(tabs.length - 1, (dir() > 0 ? e.clientX - b.left : b.right - e.clientX) / b.width * tabs.length - .5)); };
   row.addEventListener('pointerdown', e => { if (small.matches && e.isPrimary && !e.button) { held = e.clientX; slid = false; } });
   addEventListener('pointermove', e => {
     if (held === null || !e.isPrimary || (!slid && Math.abs(e.clientX - held) < 8)) return;

@@ -46,18 +46,19 @@
       css.textContent = 'body.setup #login,body.setup #acct,body.setup #full [data-a=restore],body.setup #hello{display:none}#how{display:grid;gap:16px}#how ol{background:var(--s1);border-radius:16px;padding:0 16px}#how li{display:flex;gap:16px;align-items:center;min-height:60px;padding:10px 0;font-size:16px;line-height:22px}#how li+li{border-top:.5px solid var(--hair)}#how li svg{width:26px;height:26px;color:var(--sky)}#how small{display:block;font-size:14px;color:var(--t2)}body.setup #full{grid-template-rows:minmax(150px,1fr) auto}';
       document.head.append(css); document.body.classList.add('setup');
       const how = document.createElement('div'); how.id = 'how';
-      how.innerHTML = `<h2>Install it on your ${/iPad/.test(navigator.userAgent) || navigator.platform === 'MacIntel' ? 'iPad' : 'iPhone'}</h2><ol>
+      const fill = () => { how.innerHTML = L10n.html(`<h2>Install it on your ${/iPad/.test(navigator.userAgent) || navigator.platform === 'MacIntel' ? 'iPad' : 'iPhone'}</h2><ol>
         <li><svg class="i" viewBox="0 0 24 24"><path d="M12 15V3M8 6.500L12 2.800l4 3.700M7.500 10H6a1.500 1.500 0 0 0-1.500 1.500v8A1.500 1.500 0 0 0 6 21h12a1.500 1.500 0 0 0 1.500-1.500v-8A1.500 1.500 0 0 0 18 10h-1.500"/></svg><div>Tap Share in Safari<small>Can’t see it? Tap ••• first.</small></div></li>
         <li><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/></svg><div>Tap Add to Home Screen, then Add</div></li>
         <li><svg class="i" viewBox="0 0 98 98" style="stroke:none"><use href="#j"/></svg><div>Open Jimsoap from your Home Screen</div></li></ol>
-        <button class="tx" id="stay" style="justify-self:start">Use it in Safari instead</button>`;
+        <button class="tx" id="stay" style="justify-self:start">Use it in Safari instead</button>`); };
+      fill(); addEventListener('l10n', fill);
       box.append(how);
-      document.querySelector('#stay').onclick = () => { try { localStorage.setItem('jimsoap:browser', '1'); } catch {} document.body.classList.remove('setup'); how.remove(); };
+      how.onclick = e => { if (e.target.id !== 'stay') return; try { localStorage.setItem('jimsoap:browser', '1'); } catch {} document.body.classList.remove('setup'); how.remove(); };
     }
     let ask = null;
     addEventListener('beforeinstallprompt', e => {
       e.preventDefault(); ask = e; if (document.querySelector('#inst')) return;
-      const b = document.createElement('button'); b.className = 'b'; b.id = 'inst'; b.textContent = 'Install the app'; document.querySelector('#login').after(b);
+      const b = document.createElement('button'); b.className = 'b'; b.id = 'inst'; b.textContent = L10n.text('Install the app'); document.querySelector('#login').after(b);
       b.onclick = async () => { if (!ask) return; const p = ask; ask = null; p.prompt(); await p.userChoice.catch(() => {}); b.remove(); };
     });
   });

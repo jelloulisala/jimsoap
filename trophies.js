@@ -3,17 +3,17 @@
   const LIST = [
     // [id, name, how to earn it, tier 0 bronze 1 silver 2 gold, text on the cup, target, unit, banner name]
     ['first', 'First workout', 'Finish your first workout.', 0, '1', 1, 'workouts', 'Chalk'],
-    ['week', 'Full week', 'Do every planned session in one week.', 0, 'wk', 1, 'sessions', 'Seven days'],
+    ['week', 'Full week', 'Do every planned session in one week.', 0, '7/7', 1, 'sessions', 'Seven days'],
     ['w10', '10 workouts', 'Finish 10 workouts.', 0, '10', 10, 'workouts', 'Iron grip'],
-    ['body', 'Whole body', 'Train every muscle group in one week.', 0, 'all', 10, 'muscles', 'Mosaic'],
+    ['body', 'Whole body', 'Train every muscle group in one week.', 0, 'A–Z', 10, 'muscles', 'Mosaic'],
     ['pr1', 'First record', 'Beat your best on any exercise.', 0, 'PR', 1, 'records', 'Spark'],
     ['c4', 'Good listener', 'Fill in 4 weekly check-ins.', 0, '4', 4, 'check-ins', 'Calm water'],
-    ['s4', '4 weeks in a row', 'Train at least once a week for 4 weeks.', 1, '4w', 4, 'weeks', 'Tide'],
+    ['s4', '4 weeks in a row', 'Train at least once a week for 4 weeks.', 1, '×4', 4, 'weeks', 'Tide'],
     ['t50', '50 tonnes', 'Lift 50 tonnes in total.', 1, '50t', 50, 'tonnes', 'Granite'],
     ['g10', '10% stronger', 'Raise your estimated max by 10% on one exercise.', 1, '+10', 10, '%', 'Climb'],
     ['w50', '50 workouts', 'Finish 50 workouts.', 1, '50', 50, 'workouts', 'Loaded bar'],
     ['pr25', '25 records', 'Beat your own best 25 times.', 1, '25', 25, 'records', 'Storm'],
-    ['s12', '12 weeks in a row', 'Train at least once a week for 12 weeks.', 2, '12w', 12, 'weeks', 'Ember'],
+    ['s12', '12 weeks in a row', 'Train at least once a week for 12 weeks.', 2, '×12', 12, 'weeks', 'Ember'],
     ['g25', '25% stronger', 'Raise your estimated max by 25% on one exercise.', 2, '+25', 25, '%', 'Northern lights'],
     ['t500', '500 tonnes', 'Lift 500 tonnes in total.', 2, '500', 500, 'tonnes', 'Summit'],
     ['w100', '100 workouts', 'Finish 100 workouts.', 2, '100', 100, 'workouts', 'Gold plate']
