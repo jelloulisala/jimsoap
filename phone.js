@@ -6,6 +6,7 @@
 
   // Sound for the end of a rest. iPhones only allow sound after a first touch, and 'ambient' lets music keep playing.
   addEventListener('pointerup', () => {
+    if (document.getElementById('extra')) return;
     try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state !== 'running') ctx.resume(); } catch {}
   });
   const beep = () => {

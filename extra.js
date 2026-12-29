@@ -127,15 +127,21 @@
   const sum = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const ch of s) { const n = ch.charCodeAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return ((b >>> 0).toString(36) + (a >>> 0).toString(36)); };
   const KEYS = { 'pn6emaafpu6w': 'a', '1p7gd2g118daz0': 'b' };
   const which = name => KEYS[sum(String(name || '').toLowerCase().replace(/\s+/g, ''))] || null;
-  // The phone only lets sound start from a tap, so this has to run inside it. go(from) starts it, off() fades it out.
+  // The phone only lets sound start from a tap, so this has to run inside it. go(from) starts it, off(d) fades it out.
+  // 'playback' is heard even when an iPhone is on silent. Afterwards the app goes back to 'ambient', which leaves music alone.
   function sound(src) {
-    let ctx, out, node; const none = { ready: Promise.resolve(), go() {}, off() {} }; if (!src) return none;
-    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume().catch(() => {}); out = ctx.createGain(); out.connect(ctx.destination); } catch { return none; }
-    let buf = null; const load = fetch(src).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).then(b => { buf = b; }).catch(() => {});
+    let ctx, out, buf = null, node = null, t0 = null, from = 0, over = false; if (!src) return { ready: Promise.resolve(), go() {}, off() {} };
+    const mode = m => { try { if (navigator.audioSession) navigator.audioSession.type = m; } catch {} }; mode('playback');
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); out = ctx.createGain(); out.connect(ctx.destination); const b = ctx.createBufferSource(); b.buffer = ctx.createBuffer(1, 1, 22050); b.connect(ctx.destination); b.start(0); } catch { mode('ambient'); return sound(); }
+    const wake = () => { if (!over && ctx.state !== 'running') ctx.resume().catch(() => {}); }; wake(); addEventListener('touchend', wake); addEventListener('click', wake);
+    // Starts at the right moment of the picture, even if the phone was slow to load or allow it
+    const begin = () => { if (node || over || t0 === null || !buf || ctx.state !== 'running') return; const at = from + (performance.now() - t0) / 1000, n = ctx.currentTime; if (at >= buf.duration) return; node = ctx.createBufferSource(); node.buffer = buf; node.connect(out); if (at > .05) { out.gain.setValueAtTime(0, n); out.gain.linearRampToValueAtTime(1, n + .15); } node.start(0, at); };
+    const load = fetch(src).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => { const p = ctx.decodeAudioData(b, ok, no); if (p) p.catch(() => {}); })).then(b => { buf = b; begin(); }).catch(() => {});
+    const runs = new Promise(ok => { const f = () => { if (ctx.state === 'running') { ok(); begin(); } else wake(); }; ctx.onstatechange = f; if (ctx.state === 'running') ok(); });
     return {
-      ready: Promise.race([load, new Promise(r => setTimeout(r, 900))]),
-      go(from) { if (!buf) return; node = ctx.createBufferSource(); node.buffer = buf; node.connect(out); if (from) { out.gain.setValueAtTime(0, ctx.currentTime); out.gain.linearRampToValueAtTime(1, ctx.currentTime + .15); } node.start(0, from); },
-      off(d) { const n = ctx.currentTime; out.gain.cancelScheduledValues(n); out.gain.setValueAtTime(out.gain.value, n); out.gain.linearRampToValueAtTime(0, n + d); setTimeout(() => ctx.close().catch(() => {}), d * 1000 + 200); }
+      ready: Promise.race([Promise.all([load, runs]), new Promise(r => setTimeout(r, 900))]),
+      go(at) { from = at; t0 = performance.now(); begin(); },
+      off(d) { over = true; removeEventListener('touchend', wake); removeEventListener('click', wake); const n = ctx.currentTime; out.gain.cancelScheduledValues(n); out.gain.setValueAtTime(out.gain.value, n); out.gain.linearRampToValueAtTime(0, n + d); setTimeout(() => { ctx.close().catch(() => {}); mode('ambient'); }, d * 1000 + 200); }
     };
   }
   // Plays over everything. A tap skips it. Resolves when it has gone.
