@@ -7,6 +7,9 @@
   const rr = (x, y, w, h, r) => `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}z`;
   const puff = (c, x, y, r, a) => { if (a <= .004) return; c.fillStyle = rad(c, x, y, r, [0, `rgba(226,218,244,${a})`], [.55, `rgba(196,184,226,${a * .55})`], [1, 'rgba(170,160,210,0)']); c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
 
+  const lerp = (a, b, q) => a.map(([x, y], i) => [mix(x, b[i][0], q), mix(y, b[i][1], q)]);
+  const curve = (p, open) => { const n = p.length, d = new Path2D(), g = i => open ? p[Math.max(0, Math.min(n - 1, i))] : p[(i + n) % n]; d.moveTo(...p[0]); for (let i = 0; i < (open ? n - 1 : n); i++) { const [a, b, e, h] = [g(i - 1), g(i), g(i + 1), g(i + 2)]; d.bezierCurveTo(b[0] + (e[0] - a[0]) / 6, b[1] + (e[1] - a[1]) / 6, e[0] - (h[0] - b[0]) / 6, e[1] - (h[1] - b[1]) / 6, e[0], e[1]); } return d; };
+
   /* The car from above, nose to the right: a long-roofed hatchback with four doors */
   function top(c, steer) {
     c.fillStyle = lin(c, 64, 0, 336, 0, [0, 'rgba(255,240,196,.5)'], [1, 'rgba(255,240,196,0)']); for (const s of [-1, 1]) { c.beginPath(); c.moveTo(64, s * 20); c.lineTo(336, s * 20 - 58); c.lineTo(336, s * 20 + 58); c.fill(); }
@@ -19,15 +22,14 @@
     fill(c, 'M62 -26Q72 -23 74 -13L66 -14Q62 -19 62 -26zM62 26Q72 23 74 13L66 14Q62 19 62 26z', '#fff4cf'); fill(c, rr(-76, -27, 5, 14, 2) + rr(-76, 13, 5, 14, 2), '#ff3b5c'); fill(c, 'M20 -29l6 -8 6 1 -4 8zM20 29l6 8 6 -1 -4 -8z', V.b);
   }
   /* The car from the side, nose to the right, wheels on y = 0 */
-  function side(c, t, spin, turn) {
+  function side(c, spin, turn, inside, shine) {
     c.save(); c.scale(1, .16); c.fillStyle = rad(c, 0, 0, 198, [0, 'rgba(0,0,0,.75)'], [.8, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,0)']); c.beginPath(); c.arc(0, 0, 198, 0, 7); c.fill(); c.restore();
     const glass = new Path2D('M-134 -82L-120 -104Q-114 -113 -101 -114.500Q-50 -118 2 -116Q18 -115 29 -107L69 -82z');
     fill(c, 'M-158 -20L-160 -45Q-160 -57 -155 -67L-139 -106Q-134 -118 -120 -120.500Q-60 -128 4 -125Q24 -124 38 -114L84 -83 134 -73Q153 -69 157 -50L160 -27Q160 -17 151 -16H-148Q-157 -15 -158 -20z', lin(c, 0, -126, 0, -14, [0, V.hi], [.2, V.a], [.6, V.b], [1, V.c]));
     fill(c, 'M-140 -106L-133 -116 -124 -114 -141 -80 -149 -80z', '#0b0e1c'); fill(c, 'M-126 -121L-150 -117 -147 -111 -130 -113z', V.c); fill(c, 'M-157 -30H159L160 -25Q160 -15 151 -15H-148Q-157 -15 -157 -24z', '#170a38');
-    fill(c, glass, lin(c, 0, -116, 0, -82, [0, '#1a2140'], [1, '#0a0d1b'])); line(c, 'M-134 -81H70', 'rgba(222,212,255,.55)', 1.8);
-    c.save(); c.clip(glass); // the driver: a seat, shoulders and a cap
-    fill(c, rr(-66, -103, 15, 40, 7), '#1b2036'); c.save(); c.translate(17, -3); fill(c, rr(-31, -101, 16, 40, 7), '#20253c'); fill(c, 'M-22 -72Q-14 -86 0 -86T20 -70V-60H-24z', '#11131f'); fill(c, 'M-10 -97Q-10 -108 2 -108T13 -96Q13 -85 3 -84T-10 -97z', '#b97f5c'); fill(c, 'M-12 -97Q-13 -111 1 -111T13 -100L25 -97Q25 -94 21 -94L-11 -95z', '#0b0c14'); line(c, 'M34 -76L28 -89', '#2b3150', 4); c.restore();
-    c.fillStyle = 'rgba(200,214,255,.1)'; c.beginPath(); c.moveTo(-72, -82); c.lineTo(-48, -118); c.lineTo(-34, -118); c.lineTo(-58, -82); c.fill(); c.restore();
+    c.save(); c.clip(glass); c.fillStyle = lin(c, 0, -116, 0, -82, [0, '#1a2140'], [1, '#0a0d1b']); c.fillRect(-140, -120, 215, 42); fill(c, rr(-66, -103, 15, 40, 7), '#1b2036'); inside();
+    if (shine > 0) { c.fillStyle = `rgba(200,214,255,${.1 * shine})`; for (const x of [0, 62]) { c.beginPath(); c.moveTo(x - 72, -82); c.lineTo(x - 48, -118); c.lineTo(x - 34, -118); c.lineTo(x - 58, -82); c.fill(); } } c.restore();
+    c.strokeStyle = '#090713'; c.lineWidth = 1.5; c.lineJoin = 'round'; c.stroke(glass); line(c, 'M-134 -81.200H70', 'rgba(222,212,255,.55)', 1.2);
     fill(c, 'M-22 -117H-13L-10 -81H-20zM-101 -115L-95 -115.500 -86 -81H-93z', '#07080f'); // the pillars between four doors
     line(c, 'M-15 -80Q-18 -48 -13 -27M71 -80Q73 -46 66 -27M-13 -27H66M-15 -27H-62Q-66 -56 -84 -62L-88 -80', 'rgba(20,6,60,.6)', 1.7); fill(c, rr(-9, -70, 18, 4.5, 2) + rr(-82, -71, 18, 4.5, 2), V.d); line(c, 'M-8 -70.500H8M-81 -71.500H-65', 'rgba(230,220,255,.45)', 1.2);
     line(c, 'M-154 -63Q-20 -74 140 -62', 'rgba(255,255,255,.34)', 2); line(c, 'M-60 -38Q10 -44 62 -40', 'rgba(20,6,60,.4)', 2.4);
@@ -54,54 +56,63 @@
     const smoke = lo => { for (let i = 0, s = -.3; s < t; s += .035, i++) { const age = t - s; if (age > 1.5 || (age < .22) !== lo) continue; const [a, b] = wheel(s, i % 2 ? 27 : -27); puff(c, a + (seed(i) - .5) * 40 * age * k, b + (seed(i + 50) - .5) * 40 * age * k, (14 + 62 * out(age / 1.5)) * k, .5 * (1 - age / 1.5)); } };
     smoke(false); const [x, y, h] = at(t); c.save(); c.translate(x, y); c.rotate(h); c.scale(k * 1.2, k * 1.2); top(c, .6); c.restore(); smoke(true);
   }
-  /* Shot 2: the same car slides to a stop, and the camera goes to the driver's window. */
+  /* The driver, seen from his window. q 1: he watches the road, to the right. q 0: he looks at you. sm: the smile. */
+  const FACE = [[[-76, -70], [-77, -20], [-70, 22], [-50, 62], [0, 86], [30, 79], [50, 62], [62, 44], [67, 32], [70, 22], [73, 8], [76, -20], [76, -70]], [[-34, -70], [-42, -20], [-38, 20], [-18, 56], [36, 87], [58, 85], [70, 70], [69, 55], [77, 45], [74, 32], [95, 18], [76, -16], [78, -70]]];
+  const HAIR = [[[-74, -60], [-74, -10], [-66, 8], [0, 10], [66, 8], [60, -60]], [[-88, -50], [-86, 0], [-66, 34], [-34, 36], [-20, 0], [-20, -60]]];
+  const CAP = [[[-86, -44], [-86, -100], [-56, -147], [0, -164], [56, -147], [86, -100], [86, -44], [0, -58]], [[-93, -26], [-94, -92], [-64, -144], [-8, -163], [46, -147], [76, -102], [82, -50], [0, -38]]];
+  const BRIM = [[[-98, -46], [-50, -60], [0, -65], [50, -60], [98, -46], [107, -28], [98, -14], [50, -25], [0, -28], [-50, -25], [-98, -14], [-107, -28]], [[-14, -48], [22, -58], [62, -63], [112, -58], [156, -44], [168, -34], [156, -27], [110, -33], [62, -36], [22, -34], [-10, -30], [-22, -39]]];
+  function driver(c, t, q, sm, gl) {
+    c.fillStyle = lin(c, 0, -200, 0, 200, [0, '#231651'], [.6, '#150e31'], [1, '#0a0716']); c.fillRect(-420, -300, 900, 800);
+    [[-250, -110, 60, '255,190,110'], [-120, -150, 46, '170,120,255'], [150, -120, 64, '120,180,255'], [250, -80, 50, '255,110,150']].forEach(([x, y, r, k]) => { c.fillStyle = rad(c, x, y, r, [0, `rgba(${k},.4)`], [.6, `rgba(${k},.2)`], [1, `rgba(${k},0)`]); c.fillRect(x - r, y - r, r * 2, r * 2); }); // the city on the far side
+    fill(c, rr(-172, -120, 74, 128, 30), '#262b47'); fill(c, 'M-214 400L-196 60Q-190 10 -140 8T-84 60L-60 400z', '#1d2138'); // seat
+    c.strokeStyle = '#090a13'; c.lineWidth = 17; c.save(); c.translate(178, 168); c.rotate(-.34); c.beginPath(); c.ellipse(0, 0, 30, 112, 0, 0, 7); c.stroke(); c.strokeStyle = 'rgba(178,150,255,.3)'; c.lineWidth = 2.4; c.beginPath(); c.ellipse(-4, 0, 30, 112, 0, 1.9, 4.4); c.stroke(); c.restore(); // steering wheel
+    c.save(); c.translate(0, Math.sin(t * 1.5) * 1.4);
+    const b = .45 + q * .55; // his shoulders stay half turned to the road
+    fill(c, curve(lerp([[-186, 420], [-168, 190], [-96, 122], [-44, 98], [44, 98], [96, 122], [168, 190], [186, 420]], [[-170, 420], [-150, 176], [-108, 116], [-58, 88], [30, 104], [70, 136], [104, 210], [120, 420]], b)), lin(c, 0, 90, 0, 340, [0, '#2a2e47'], [1, '#0f101c']));
+    fill(c, curve(lerp([[-42, 34], [-44, 92], [-26, 116], [0, 124], [26, 116], [44, 92], [42, 34]], [[-56, 20], [-56, 84], [-34, 106], [-6, 116], [20, 110], [36, 94], [28, 34]], q)), lin(c, 0, 50, 0, 126, [0, '#6a412b'], [1, '#93603f'])); // neck
+    fill(c, curve(lerp([[-66, 112], [-50, 82], [-30, 114], [0, 126], [30, 114], [50, 82], [66, 112], [0, 160]], [[-84, 96], [-64, 68], [-38, 104], [-6, 118], [20, 112], [38, 92], [54, 120], [0, 152]], q)), '#191b2d'); // collar
+    const st = 26 * b; line(c, `M${-20 + st} 146Q${-26 + st} 180 ${-22 + st} 214M${22 + st} 144Q${30 + st} 176 ${26 + st} 204`, '#d9dcec', 4);
+    c.save(); c.rotate(mix(-.05 + sm * .03, .05, q)); const head = curve(lerp(...FACE, q)), cap = curve(lerp(...CAP, q)), X = x => mix(x, 62 + x * .5, q);
+    const ear = (x, w) => { fill(c, curve([[x - w, -30], [x + w, -32], [x + w, 0], [x, 20], [x - w, 4]]), lin(c, 0, -34, 0, 16, [0, '#3a2219'], [1, '#a26c4a'])); };
+    if (q < .3) { ear(mix(-82, -56, q), 10); ear(82 - q * 30, 10); } fill(c, curve(lerp(...HAIR, q)), '#15101a');
+    fill(c, head, lin(c, -80, 0, 90, 0, [0, '#8d5a3c'], [.45, '#cb9068'], [1, '#e0a67c']));
+    c.save(); c.clip(head); c.fillStyle = lin(c, 0, 34, 0, 88, [0, 'rgba(40,22,18,0)'], [.5, 'rgba(40,22,18,.2)'], [1, 'rgba(40,22,18,.44)']); c.fillRect(-90, 20, 200, 80); // stubble
+    const L = -27 - sm * 6, R = 27 + sm * 12, yl = 50 - sm, yr = 50 - sm * 12, m = 51 + sm * 13, a = Math.max(0, (sm - .25) / .75); // mouth
+    if (a) { fill(c, `M${X(L)} ${yl}Q${X(2)} ${m - 6 * a} ${X(R)} ${yr}Q${X(8)} ${m + 9 * a} ${X(L)} ${yl}z`, '#f6f2ee'); line(c, `M${X(L)} ${yl}Q${X(8)} ${m + 9 * a} ${X(R)} ${yr}`, '#7b3b32', 3); }
+    line(c, `M${X(L)} ${yl}Q${X(2)} ${m - 6 * a} ${X(R)} ${yr}`, '#5b2a24', 3.8); c.globalAlpha = sm; line(c, `M${X(R + 6)} ${yr - 9}Q${X(R + 13)} ${yr} ${X(R + 7)} ${yr + 10}`, 'rgba(84,44,30,.8)', 3); c.globalAlpha = 1;
+    const nx = mix(0, 80, q); line(c, `M${nx - 9} 22Q${nx} 29 ${nx + 9} 22`, 'rgba(70,36,24,.75)', 3.4);
+    c.fillStyle = lin(c, 0, -40, 0, 30, [0, 'rgba(6,4,14,1)'], [.42, 'rgba(8,5,18,.94)'], [1, 'rgba(10,6,20,0)']); c.fillRect(-90, -90, 200, 122); c.restore(); // shade under the cap
+    if (q >= .3) ear(mix(-82, -30, q), mix(8, 14, q));
+    fill(c, cap, lin(c, -90, -160, 90, -40, [0, '#30354f'], [.55, '#181a2c'], [1, '#0c0d18']));
+    c.save(); c.clip(cap); const sx = (x, e) => mix(x, e, q); line(c, `M${sx(0, -8)} -163Q${sx(-3, 66)} ${mix(-110, -140, q)} ${sx(0, 82)} -52M${sx(-44, -30)} -154Q${sx(-58, -36)} -104 ${sx(-54, -30)} -34M${sx(44, 14)} -154Q${sx(58, 46)} -104 ${sx(54, 48)} -44`, 'rgba(255,255,255,.09)', 2);
+    c.globalAlpha = 1 - q; c.translate(q * 78, 0); c.scale(1 - q * .8, 1); fill(c, 'M-15 -128L0 -97 15 -128H6L0 -114 -6 -128z', V.a); c.restore(); // a small violet V
+    c.fillStyle = '#2b2f48'; c.beginPath(); c.arc(mix(0, -8, q), -164, 6, 0, 7); c.fill();
+    const br = lerp(...BRIM, q); fill(c, curve(br), lin(c, 0, -70, 0, -8, [0, '#1f2338'], [.7, '#0b0c16'], [1, '#05060c'])); c.strokeStyle = 'rgba(178,150,255,.45)'; c.lineWidth = 2.4; c.stroke(curve(br.slice(0, 5).map(([x, y]) => [x * .97, y + 5]), true));
+    const s = Math.sin(gl * Math.PI) * 20; if (s > .2) { c.save(); c.translate(R - 14, yr + 9); c.rotate(gl * .9); fill(c, `M0 ${-s}Q1.500 -1.500 ${s} 0Q1.500 1.500 0 ${s}Q-1.500 1.500 ${-s} 0Q-1.500 -1.500 0 ${-s}z`, '#fff'); c.restore(); }
+    c.restore();
+    line(c, 'M20 330Q90 290 136 204', '#121422', 64); line(c, 'M20 330Q90 290 136 204', '#282c45', 58); // sleeve, then the hand on the wheel
+    fill(c, curve([[126, 172], [140, 140], [166, 128], [186, 138], [188, 168], [176, 200], [148, 212], [130, 200]]), '#c0855f'); line(c, 'M160 142L184 148M158 158L186 164M156 174L182 180', 'rgba(90,50,34,.55)', 3); c.restore();
+  }
+  /* Shot 2: the car slides to a stop. In the same move the camera goes to the driver, closer and closer, until he looks over and smiles. */
   function stop(c, W, H, t) {
-    const k = W / 390, G = H * .64, u = out(P(t, 0, 1.55)), z = inn(P(t, 1.65, 2.75)), S = 1 + z * 8.5, x = mix(-W * .75, W * .5, u), v = 1 - P(t, 0, 1.55), lean = Math.sin(P(t, 1.25, 1.9) * 9) * (1 - P(t, 1.25, 1.9)) * .028 - v * .05, K = k * .98;
-    const fx = W * .5 + 19 * K, fy = G - 100 * K, sh = v * 3; c.save(); c.translate(W / 2, mix(fy, H * .47, z)); c.scale(S, S); c.translate(-fx + Math.sin(t * 71) * sh, -fy + Math.sin(t * 93) * sh);
+    const k = W / 390, K = k * .98, G = H * .64, u = out(P(t, 0, 1.55)), z = io(P(t, 1.4, 4.2)), S = Math.exp(z * Math.log(21)) * (1 + .05 * P(t, 4, 7)), x = mix(-W * .75, W * .5, u), v = 1 - P(t, 0, 1.55), lean = Math.sin(P(t, 1.25, 1.9) * 9) * (1 - P(t, 1.25, 1.9)) * .028 - v * .05;
+    const fx = W * .5 + 18.5 * K, fy = G - 99 * K, sh = v * 3, view = s => { c.translate(mix(fx, W / 2, io(P(z, 0, .5))), mix(fy, H * .49, z)); c.scale(s, s); c.translate(-fx + Math.sin(t * 71) * sh, -fy + Math.sin(t * 93) * sh); };
+    c.save(); view(S ** .6); // sky and city are far away, so they grow slower
     c.fillStyle = lin(c, 0, 0, 0, G, [0, '#0b0a1f'], [.6, '#26134f'], [1, '#5b2a86']); c.fillRect(-W, -H, W * 3, H * 3); for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(255,255,255,${.2 + seed(i + 9) * .6})`; c.fillRect(seed(i) * W, seed(i + 70) * H * .42, 1.6, 1.6); }
-    const mx = W * .74, my = H * .25; c.fillStyle = rad(c, mx, my, 130 * k, [0, 'rgba(250,236,255,.5)'], [1, 'rgba(250,236,255,0)']); c.fillRect(0, 0, W, H * .6); c.fillStyle = '#f7ecff'; c.beginPath(); c.arc(mx, my, 34 * k, 0, 7); c.fill();
-    for (const [o, col, n, m] of [[0, '#1d0f42', 11, .26], [40, '#130a2e', 9, .17]]) for (let i = 0; i < n; i++) { const w = W / n * 1.25, h = H * m * (.45 + seed(i + o) * .55), bx = i * W / n - 6; c.fillStyle = col; c.fillRect(bx, G - 26 * k - h, w, h + 30 * k); for (let j = 0; j < 9; j++) if (seed(i * 9 + j + o) > .55) { c.fillStyle = 'rgba(255,214,140,.55)'; c.fillRect(bx + 6 + (j % 3) * w * .27, G - 14 * k - h + 10 * k + Math.floor(j / 3) * 17 * k, 5 * k, 7 * k); } }
+    const mx = W * .74, my = H * .25; c.fillStyle = rad(c, mx, my, 130 * k, [0, 'rgba(250,236,255,.5)'], [1, 'rgba(250,236,255,0)']); c.fillRect(0, 0, W * 1.3, H * .6); c.fillStyle = '#f7ecff'; c.beginPath(); c.arc(mx, my, 34 * k, 0, 7); c.fill();
+    for (const [o, col, n, m] of [[0, '#1d0f42', 11, .26], [40, '#130a2e', 9, .17]]) for (let i = 0; i < n; i++) { const w = W / n * 1.25, h = H * m * (.45 + seed(i + o) * .55), bx = i * W / n - 6; c.fillStyle = col; c.fillRect(bx, G - 26 * k - h, w, h + H); for (let j = 0; j < 9; j++) if (seed(i * 9 + j + o) > .55) { c.fillStyle = 'rgba(255,214,140,.55)'; c.fillRect(bx + 6 + (j % 3) * w * .27, G - 14 * k - h + 10 * k + Math.floor(j / 3) * 17 * k, 5 * k, 7 * k); } }
+    c.restore(); c.save(); view(S);
     c.fillStyle = lin(c, 0, G - 26 * k, 0, H, [0, '#262a3f'], [.25, '#171a29'], [1, '#0a0b13']); c.fillRect(-W, G - 26 * k, W * 3, H); c.fillStyle = '#8f97b5'; c.fillRect(-W, G - 50 * k, W * 3, 7 * k); for (let i = -1; i < 7; i++) c.fillRect(i * 70 * k, G - 50 * k, 5 * k, 24 * k);
     c.fillStyle = 'rgba(255,255,255,.35)'; for (let i = -1; i < 5; i++) c.fillRect(i * 120 * k, G + 74 * k, 66 * k, 6 * k);
     c.strokeStyle = 'rgba(3,3,8,.6)'; c.lineWidth = 7 * k; for (const w of [-102, 102]) { c.beginPath(); c.moveTo(-W, G + 1); c.lineTo(x + w * K, G + 1); c.stroke(); }
     const smoke = lo => { for (let i = 0; i < 64; i++) { const s = i * .027, age = t - s; if (age < 0 || age > 1.9 || (i % 3 === 0) !== lo) continue; const sx = mix(-W * .75, W * .5, out(P(s, 0, 1.55))) - 108 * K; puff(c, sx - (6 + seed(i) * 30) * age * k, G - (8 + 44 * seed(i + 30) * age) * k, (22 + 78 * out(age / 1.9)) * k, .62 * (1 - age / 1.9) * (1 - P(s, 1.2, 1.7) * .8)); } };
-    smoke(false); c.save(); c.translate(x, G); c.rotate(lean); c.scale(K * mix(.8, 1, P(t, 0, .9)), K); side(c, t, x / (27 * k) * (1.6 - .6 * u), mix(.62, .9, P(t, 1, 1.7))); c.restore(); smoke(true); c.restore();
-    const d = P(t, 2.45, 2.75); if (d) { c.fillStyle = `rgba(7,6,16,${d})`; c.fillRect(0, 0, W, H); }
-  }
-  /* Shot 3: the driver. The cap hides his eyes. He smiles. */
-  function driver(c, W, H, t) {
-    const k = W / 390, sm = io(P(t, 1, 1.75)), z = mix(1, 1.09, P(t, 0, 3.6)), bob = Math.sin(t * 1.5) * 1.6;
-    c.fillStyle = '#07060f'; c.fillRect(0, 0, W, H); c.save(); c.translate(W / 2, H * .5); c.scale(k * z, k * z);
-    c.fillStyle = lin(c, 0, -260, 0, 260, [0, '#1c1240'], [.5, '#120d28'], [1, '#080611']); c.fillRect(-400, -700, 800, 1400);
-    for (let i = 0; i < 4; i++) { const x = ((i * 190 - t * 120) % 760 + 760) % 760 - 380; c.fillStyle = rad(c, x, -150 + i * 24, 70, [0, ['rgba(255,190,110,.4)', 'rgba(170,120,255,.42)', 'rgba(255,110,150,.34)', 'rgba(120,180,255,.36)'][i]], [1, 'rgba(0,0,0,0)']); c.fillRect(-400, -400, 800, 500); }
-    fill(c, rr(-74, -150, 148, 220, 44), '#1b1f33'); fill(c, rr(-58, -134, 116, 96, 30), '#252a44'); // seat
-    c.save(); c.translate(0, bob);
-    fill(c, 'M-196 330Q-190 150 -92 118Q-50 104 0 104T92 118Q190 150 196 330z', lin(c, 0, 100, 0, 330, [0, '#23263a'], [1, '#0d0e18'])); fill(c, 'M-60 112Q0 176 60 112L44 88H-44z', '#161828'); line(c, 'M-24 138L-28 214M24 138L28 206', '#d9dcec', 4); // hoodie
-    fill(c, 'M-36 40H36V104Q0 142 -36 104z', lin(c, 0, 50, 0, 124, [0, '#6e432c'], [1, '#93603f']));
-    c.save(); c.rotate(-.055 + sm * .035);
-    fill(c, 'M-80 -28Q-92 -34 -90 -12T-72 18zM80 -28Q92 -34 90 -12T72 18z', '#a26c4a'); // ears
-    const face = new Path2D('M-76 -70Q-80 0 -64 38Q-46 80 0 86Q46 80 64 38Q80 0 76 -70z'); fill(c, face, lin(c, -80, 0, 80, 0, [0, '#8d5a3c'], [.45, '#cb9068'], [1, '#e0a67c']));
-    c.save(); c.clip(face); c.fillStyle = lin(c, 0, 34, 0, 88, [0, 'rgba(40,22,18,0)'], [.5, 'rgba(40,22,18,.2)'], [1, 'rgba(40,22,18,.44)']); c.fillRect(-90, 20, 180, 80); // stubble
-    c.fillStyle = lin(c, 0, -40, 0, 30, [0, 'rgba(6,4,14,1)'], [.42, 'rgba(8,5,18,.94)'], [1, 'rgba(10,6,20,0)']); c.fillRect(-90, -90, 180, 122); c.restore(); // shade under the cap
-    line(c, 'M-9 22Q0 29 9 22', 'rgba(70,36,24,.75)', 3.4);
-    const L = -27 - sm * 6, Rr = 27 + sm * 12, yl = 50 - sm * 1, yr = 50 - sm * 12, m = 51 + sm * 13; // mouth
-    if (sm > .25) { const a = (sm - .25) / .75; fill(c, `M${L} ${yl}Q2 ${m - 6 * a} ${Rr} ${yr}Q8 ${m + 9 * a} ${L} ${yl}z`, '#f6f2ee'); line(c, `M${L} ${yl}Q8 ${m + 9 * a} ${Rr} ${yr}`, '#7b3b32', 3); }
-    line(c, `M${L} ${yl}Q2 ${m - 6 * Math.max(0, (sm - .25) / .75)} ${Rr} ${yr}`, '#5b2a24', 3.8); c.globalAlpha = sm; line(c, `M${Rr + 6} ${yr - 9}Q${Rr + 13} ${yr} ${Rr + 7} ${yr + 10}`, 'rgba(84,44,30,.8)', 3); c.globalAlpha = 1;
-    fill(c, 'M-86 -44Q-98 -160 0 -164T86 -44Q0 -66 -86 -44z', lin(c, -90, -160, 90, -40, [0, '#2a2e45'], [.55, '#151726'], [1, '#0c0d18'])); // cap
-    line(c, 'M0 -163Q-3 -110 0 -56M-44 -152Q-58 -104 -54 -52M44 -152Q58 -104 54 -52', 'rgba(255,255,255,.08)', 2); c.fillStyle = '#23263b'; c.beginPath(); c.arc(0, -164, 6, 0, 7); c.fill();
-    fill(c, 'M-15 -128L0 -97 15 -128H6L0 -114 -6 -128z', V.a); // a small violet V
-    fill(c, 'M-98 -46Q0 -84 98 -46Q112 -22 98 -14Q0 -42 -98 -14Q-112 -22 -98 -46z', lin(c, 0, -70, 0, -8, [0, '#1b1e30'], [.7, '#0b0c16'], [1, '#05060c'])); line(c, 'M-94 -40Q0 -76 94 -40', 'rgba(178,150,255,.4)', 2.4);
-    const gl = P(t, 1.85, 2.45), s = Math.sin(gl * Math.PI) * 20; if (s > .2) { c.save(); c.translate(Rr - 14, yr + 9); c.rotate(gl * .9); fill(c, `M0 ${-s}Q1.500 -1.500 ${s} 0Q1.500 1.500 0 ${s}Q-1.500 1.500 ${-s} 0Q-1.500 -1.500 0 ${-s}z`, '#fff'); c.restore(); }
-    c.restore(); c.restore();
-    c.save(); c.translate(-96, 306); c.rotate(-.16); c.strokeStyle = '#0a0b14'; c.lineWidth = 27; c.beginPath(); c.ellipse(0, 0, 170, 118, 0, 0, 7); c.stroke(); c.strokeStyle = 'rgba(178,150,255,.28)'; c.lineWidth = 3; c.beginPath(); c.ellipse(0, -9, 170, 118, 0, 3.5, 5.9); c.stroke(); c.restore();
-    fill(c, 'M22 206Q30 184 52 188L84 200Q100 210 94 230L70 262Q44 258 28 238z', '#c0855f'); line(c, 'M36 202L30 226M52 200L46 236M68 206L62 246', 'rgba(90,50,34,.55)', 3); fill(c, 'M66 262Q78 226 98 214L190 330H60z', '#1a1c2c');
-    const sw = P(t, .1, 1.3); c.globalCompositeOperation = 'screen'; c.fillStyle = lin(c, -420 + sw * 900, -300, -260 + sw * 900, -240, [0, 'rgba(150,110,255,0)'], [.5, 'rgba(190,160,255,.2)'], [1, 'rgba(150,110,255,0)']); c.fillRect(-400, -700, 800, 1400); c.globalCompositeOperation = 'source-over'; c.restore();
-    c.save(); const p = new Path2D(); const q = new Path2D(); const w = W, a = 20 * k, y0 = H * .5 - 262 * k, y1 = H * .5 + 268 * k; q.moveTo(a + 46 * k, y0); q.lineTo(w - a - 78 * k, y0); q.quadraticCurveTo(w - a - 34 * k, y0, w - a - 24 * k, y0 + 44 * k); q.lineTo(w - a, y1 - 24 * k); q.quadraticCurveTo(w - a, y1, w - a - 24 * k, y1); q.lineTo(a + 24 * k, y1); q.quadraticCurveTo(a, y1, a, y1 - 24 * k); q.lineTo(a + 14 * k, y0 + 34 * k); q.quadraticCurveTo(a + 20 * k, y0, a + 46 * k, y0); q.closePath(); p.rect(0, 0, W, H); p.addPath(q); // the door around the window
-    c.fillStyle = lin(c, 0, 0, W, H, [0, V.a], [.3, V.b], [1, V.d]); c.fill(p, 'evenodd'); c.strokeStyle = '#0a0716'; c.lineWidth = 13 * k; c.lineJoin = 'round'; c.stroke(q); c.strokeStyle = 'rgba(210,190,255,.35)'; c.lineWidth = 2 * k; c.beginPath(); c.moveTo(0, y1 + 52 * k); c.lineTo(W, y1 + 34 * k); c.stroke(); c.restore();
+    smoke(false); c.save(); c.translate(x, G); c.rotate(lean); c.scale(K * mix(.8, 1, P(t, 0, .9)), K);
+    side(c, x / (27 * k) * (1.6 - .6 * u), mix(.62, .9, P(t, 1, 1.7)), () => { const r = .108 * (1 - .42 * z * z); c.save(); c.translate(18.5, -97); c.scale(r, r); c.translate(0, 34); driver(c, t, 1 - io(P(t, 3.05, 3.95)), io(P(t, 4.1, 4.9)), P(t, 5, 5.6)); c.restore(); }, 1 - P(z, .2, .7));
+    c.restore(); smoke(true); c.restore();
   }
   function drift(c, W, H, t) {
-    if (t < 2.1) corner(c, W, H, t); else if (t < 4.85) stop(c, W, H, t - 2.1); else driver(c, W, H, t - 4.85);
-    const f = Math.max(1 - P(t, 0, .25), t < 4.85 ? 0 : 1 - P(t, 4.85, 5.15), P(t, 8.3, 9.1), Math.max(0, 1 - Math.abs(t - 2.1) / .09)); if (f > 0) { c.fillStyle = `rgba(6,5,14,${f})`; c.fillRect(0, 0, W, H); }
+    if (t < 2.1) corner(c, W, H, t); else stop(c, W, H, t - 2.1);
+    const f = 1 - Math.abs(t - 2.1) / .3; if (f > 0) for (let i = 0; i < 16; i++) puff(c, (seed(i + 3) * 1.3 - .15 + (t - 2.1) * 1.4) * W, seed(i + 60) * H, W * .75, Math.min(1, f * 1.5)); // his smoke covers the change of shot
   }
   /* Rays, confetti and a cup */
   function party(c, W, H, t) {
@@ -112,7 +123,7 @@
     const f = Math.max(1 - P(t, 0, .2), P(t, 3.2, 3.9)); if (f) { c.fillStyle = `rgba(7,10,24,${f})`; c.fillRect(0, 0, W, H); }
   }
 
-  const SCENES = { a: [drift, 9.1, 4.85, 'extra.mp3'], b: [party, 3.9, 0] };
+  const SCENES = { a: [drift, 8.7, 6.05, 'extra.mp3'], b: [party, 3.9, 0] };
   const sum = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const ch of s) { const n = ch.charCodeAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return ((b >>> 0).toString(36) + (a >>> 0).toString(36)); };
   const KEYS = { 'pn6emaafpu6w': 'a', '1p7gd2g118daz0': 'b' };
   const which = name => KEYS[sum(String(name || '').toLowerCase().replace(/\s+/g, ''))] || null;
@@ -124,7 +135,7 @@
     return {
       ready: Promise.race([load, new Promise(r => setTimeout(r, 900))]),
       go(from) { if (!buf) return; node = ctx.createBufferSource(); node.buffer = buf; node.connect(out); if (from) { out.gain.setValueAtTime(0, ctx.currentTime); out.gain.linearRampToValueAtTime(1, ctx.currentTime + .15); } node.start(0, from); },
-      off() { const n = ctx.currentTime; out.gain.cancelScheduledValues(n); out.gain.setValueAtTime(out.gain.value, n); out.gain.linearRampToValueAtTime(0, n + .3); setTimeout(() => ctx.close().catch(() => {}), 500); }
+      off(d) { const n = ctx.currentTime; out.gain.cancelScheduledValues(n); out.gain.setValueAtTime(out.gain.value, n); out.gain.linearRampToValueAtTime(0, n + d); setTimeout(() => ctx.close().catch(() => {}), d * 1000 + 200); }
     };
   }
   // Plays over everything. A tap skips it. Resolves when it has gone.
@@ -132,10 +143,10 @@
     const [draw, len, from, src] = SCENES[id], snd = sound(src);
     return new Promise(done => {
       const box = document.createElement('div'), cv = document.createElement('canvas'), c = cv.getContext('2d'); box.id = 'extra'; box.append(cv); box.style.cssText = 'position:fixed;inset:0;z-index:99;background:#06050e;touch-action:none'; cv.style.cssText = 'display:block;width:100%;height:100%'; document.body.append(box);
-      const W = box.clientWidth, H = box.clientHeight, w = Math.min(W, H * .75), d = Math.min(2.5, devicePixelRatio || 1); cv.width = W * d; cv.height = H * d; let t0 = null, over = false;
-      const end = () => { if (over) return; over = true; snd.off(); document.removeEventListener('visibilitychange', hid); const a = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'both' }); a.onfinish = () => { box.remove(); }; done(); };
+      const W = box.clientWidth, H = box.clientHeight, w = Math.min(W, H * .75), d = Math.min(2.5, devicePixelRatio || 1); cv.width = W * d; cv.height = H * d; let t0 = null, over = false; const paint = t => { c.setTransform(d, 0, 0, d, (W - w) / 2 * d, 0); c.clearRect(-W, 0, W * 3, H); c.save(); c.beginPath(); c.rect(0, 0, w, H); c.clip(); draw(c, w, H, t); c.restore(); }; paint(still ? from : 0); box.animate([{ opacity: 0 }, { opacity: 1 }], 260);
+      const end = e => { if (over) return; over = true; const d = e === true ? .75 : .35; snd.off(d); document.removeEventListener('visibilitychange', hid); const a = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: d * 1000, fill: 'both' }); a.onfinish = () => { box.remove(); }; done(); };
       const hid = () => { if (document.hidden) end(); }; document.addEventListener('visibilitychange', hid);
-      const f = now => { if (over) return; if (t0 === null) { t0 = now; snd.go(still ? from : 0); } const t = (now - t0) / 1000 + (still ? from : 0); if (t >= len) return end(); c.setTransform(d, 0, 0, d, (W - w) / 2 * d, 0); c.clearRect(-W, 0, W * 3, H); c.save(); c.beginPath(); c.rect(0, 0, w, H); c.clip(); draw(c, w, H, t); c.restore(); requestAnimationFrame(f); };
+      const f = now => { if (over) return; if (t0 === null) { t0 = now; snd.go(still ? from : 0); } const t = (now - t0) / 1000 + (still ? from : 0); if (t >= len) return end(true); paint(t); requestAnimationFrame(f); };
       snd.ready.then(() => requestAnimationFrame(f)); setTimeout(() => box.addEventListener('pointerup', end), 600);
     });
   }
