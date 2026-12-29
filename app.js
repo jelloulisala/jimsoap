@@ -1,6 +1,6 @@
 /* Jimsoap: screens. Rules live in engine.js, saving in store.js, drawing in ui.js. */
 {
-  const VERSION = '1.6', E = Engine, S = Store, T = Trophies, { $, esc, ico, body, thumb, bell, ring, spark, line, countUp, N, sheet, close, still, dlg } = UI;
+  const VERSION = '1.7', E = Engine, S = Store, T = Trophies, { $, esc, ico, body, thumb, bell, ring, spark, line, countUp, N, sheet, close, still, dlg } = UI;
   const copy = S.copy, $$ = s => [...document.querySelectorAll(s)], main = $('#main');
   const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) && n >= 0 ? n : null; };
   const kg = v => String(Math.round(v * 100) / 100), fmt = n => Math.round(n).toLocaleString('en-GB'), one = (n, a, b) => `${n} ${n === 1 ? a : b}`;
@@ -428,6 +428,13 @@
     if (sessions().some(s => T.reach(g, s))) return bad('You already did this. Aim a little higher.');
     S.save(g.id, g); close(); render(' '); toast('Goal saved. Good luck.');
   }
+  // Some names bring a surprise, and every trophy with it.
+  async function named(name) {
+    const id = Extra.which(name); if (!id) return false;
+    close(); await Extra.play(id, still.matches);
+    S.save('tro', { k: 't', at: now(), got: { ...Object.fromEntries(T.LIST.map(t => [t.id, now()])), ...got() } });
+    if (tab() === 'trophies') render(' '); else location.hash = 'trophies'; toast('You unlocked every trophy.'); return true;
+  }
   /* Picture: chosen on the device, cropped here, and saved as a small square without its location data */
   let pic = null;
   function meSheet() {
@@ -460,7 +467,7 @@
   }
   function savePhoto() {
     let img = ''; for (const ql of [.86, .7, .5]) { img = $('#crop').toDataURL('image/jpeg', ql); if (img.length < 45000) break; }
-    const n = pic.name.trim().slice(0, 24); pic = null; saveMe(m => { m.img = img; if (n && n !== S.name) m.name = n; }); close(); render(' '); toast('Profile picture saved.');
+    const n = pic.name.trim().slice(0, 24); pic = null; saveMe(m => { m.img = img; if (n && n !== S.name) m.name = n; }); close(); render(' '); named(n).then(y => y || toast('Profile picture saved.'));
   }
 
   /* ---------- Profile ---------- */
@@ -472,7 +479,7 @@
   }
   function prof() {
     const p = profile(), row = x => `<button class="li" style="min-height:56px" data-a="change" data-v="${x.id}"><span class="g">${x.name}</span><b class="r">${esc(answer(x, p))}</b>${ico('right')}</button>`, vis = Q.filter(x => x.id !== 'ok' && (!x.show || x.show(p)));
-    main.innerHTML = L10n.html(`<div class="in"><div class="pf"><div class="ban">${skin()}</div><div class="row" style="gap:16px;align-items:flex-end"><button class="av xl" data-a="me" aria-label="Change your picture or name">${face()}<span class="cam">${ico('camera')}</span></button><div style="padding-bottom:4px"><h1 tabindex="-1">${who() ? raw(esc(who())) : 'Profile'}</h1></div></div><p class="sub" style="margin-top:8px">Training since ${dt(p.since, { day: 'numeric', month: 'long', year: 'numeric' })}</p><div class="row" style="margin-top:16px"><button class="b sm" style="flex:1" data-a="me">Edit profile</button><button class="b sm" style="flex:1" data-a="banners">Change banner</button></div></div>
+    main.innerHTML = L10n.html(`<div class="in"><div class="pf"><div class="ban">${skin()}</div><div class="row" style="gap:16px;align-items:flex-end"><button class="av xl" data-a="me" aria-label="Change your picture or name">${face()}<span class="cam">${ico('camera')}</span></button><div style="padding-bottom:4px"><h1 tabindex="-1">${who() ? raw(esc(who())) : 'Profile'}</h1></div><button class="ib" data-a="me" aria-label="Change your name" style="margin-inline-start:auto">${ico('edit')}</button></div><p class="sub" style="margin-top:8px">Training since ${dt(p.since, { day: 'numeric', month: 'long', year: 'numeric' })}</p><div class="row" style="margin-top:16px"><button class="b sm" style="flex:1" data-a="me">Edit profile</button><button class="b sm" style="flex:1" data-a="banners">Change banner</button></div></div>
       <section><div class="row sp"><h2>Trophies</h2><a class="tx row" href="#trophies" style="text-decoration:none">See all</a></div><a class="shelf" href="#trophies" aria-label="${Object.keys(got()).length} of ${T.LIST.length} trophies earned">${shelf()}</a></section>
       <section class="two"><div>${['Plan'].map(g => `<h2>Your plan</h2><div class="list">${vis.filter(x => x.g === g).map(row).join('')}</div>`).join('')}</div><div><h2>Your body</h2><div class="list">${vis.filter(x => x.g !== 'Plan').map(row).join('')}</div><p class="lb" style="margin-top:12px">Tap an answer to change it. Your calories and plan update at once.</p></div></section>
       <section class="two"><div><h2>What the plan is based on</h2><div class="list">${PAPERS.map(([t, a, d]) => `<div class="li" style="min-height:52px"><span class="g">${t}</span><a class="r" href="https://doi.org/${d}" style="white-space:nowrap">${a}</a></div>`).join('')}</div><p class="lb" style="margin-top:12px">Starting sets, load steps, activity factors and calorie changes are sensible defaults. No trial has tested this full plan. This is general information for healthy adults, not medical advice.</p></div>
@@ -609,7 +616,7 @@
   });
   document.addEventListener('change', async e => { if (e.target.id === 'phf' && e.target.files[0]) return pickPhoto(e.target.files[0]); if (e.target.id === 'gl-ex') { const h = goalHint(e.target.value); $('#gl-w').value = L10n.dec(h.w); $('#gl-r').value = h.r; $('#gl-m').textContent = ''; return; } if (e.target.id === 'bkf' && e.target.files[0]) { $('#bk').value = await e.target.files[0].text(); $('#bk-m').textContent = ''; ACT['restore!'](); } });
   document.addEventListener('submit', e => {
-    e.preventDefault(); if (e.target.id === 'goalf') return saveGoal(); if (e.target.id === 'mef') { const n = $('#me-n').value.trim().slice(0, 24); saveMe(m => { if (n) m.name = n; else delete m.name; }); close(); render(' '); return toast('Profile saved.'); }
+    e.preventDefault(); if (e.target.id === 'goalf') return saveGoal(); if (e.target.id === 'mef') { const n = $('#me-n').value.trim().slice(0, 24); saveMe(m => { if (n) m.name = n; else delete m.name; }); close(); render(' '); return named(n).then(y => y || toast('Profile saved.')); }
     const v = num($('#wkg').value); if (v === null || v < 35 || v > 250) return toast('Enter a weight from 35 to 250 kg.');
     S.save('w-' + E.dayKey(now()), { k: 'w', at: now(), kg: Math.round(v * 10) / 10 }); food(); toast('Weight saved.');
   });
