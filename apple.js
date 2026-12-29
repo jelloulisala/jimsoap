@@ -33,7 +33,16 @@
   lens.className = 'lens'; lens.setAttribute('aria-hidden', 'true'); row.prepend(lens);
   const small = matchMedia('(max-width:1023px)'); let timer = 0, held = null, slid = false, skip = false;
   const at = i => row.style.setProperty('--at', i);
-  const sync = () => { const i = tabs.findIndex(t => t.hasAttribute('aria-current')); if (i < 0 || held !== null || +row.style.getPropertyValue('--at') === i) return; at(i); nav.classList.add('go'); clearTimeout(timer); timer = setTimeout(() => nav.classList.remove('go'), 260); };
+  // The lens stretches along its way and settles, like a drop of liquid.
+  const glide = i => {
+    const w = lens.offsetWidth, m = getComputedStyle(lens).transform, a = w && m !== 'none' ? new DOMMatrix(m).m41 / w : i, far = Math.abs(i - a); at(i);
+    if (!w || far < .02 || !lens.animate || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    const f = (x, sx, sy) => ({ transform: `translateX(${x * 100}%) scale(${sx},${sy})` }), s = Math.sign(i - a);
+    for (const r of lens.getAnimations()) r.cancel();
+    lens.animate([f(a, 1, 1), { ...f(a + (i - a) * .5, 1.18 + far * .16, .88), offset: .34 }, { ...f(i + s * .05, .93, 1.07), offset: .72 }, f(i, 1, 1)], { duration: 460 + far * 40, easing: 'cubic-bezier(.35,.1,.25,1)' });
+    nav.classList.add('go'); clearTimeout(timer); timer = setTimeout(() => nav.classList.remove('go'), 300);
+  };
+  const sync = () => { const i = tabs.findIndex(t => t.hasAttribute('aria-current')); if (i >= 0 && held === null && +row.style.getPropertyValue('--at') !== i) glide(i); };
   new MutationObserver(sync).observe(row, { subtree: true, attributes: true, attributeFilter: ['aria-current'] }); sync();
   const spot = e => { const b = row.getBoundingClientRect(); return Math.max(0, Math.min(tabs.length - 1, (e.clientX - b.left) / b.width * tabs.length - .5)); };
   row.addEventListener('pointerdown', e => { if (small.matches && e.isPrimary && !e.button) { held = e.clientX; slid = false; } });
@@ -44,10 +53,16 @@
   const drop = e => {
     if (held === null) return;
     held = null; nav.classList.remove('drag'); tabs.forEach(t => t.classList.remove('at'));
-    if (slid && e.type === 'pointerup') { const i = Math.round(spot(e)); at(i); location.hash = tabs[i].hash; skip = true; setTimeout(() => { skip = false; }, 60); } else if (slid) sync();
+    if (slid && e.type === 'pointerup') { const i = Math.round(spot(e)); glide(i); location.hash = tabs[i].hash; skip = true; setTimeout(() => { skip = false; }, 60); } else if (slid) sync();
   };
   addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
-  row.addEventListener('click', e => { if (skip) { e.preventDefault(); e.stopPropagation(); } }, true);
+  // On a tap the lens leaves first, so drawing the next page never holds it up.
+  row.addEventListener('click', e => {
+    if (skip) { e.preventDefault(); e.stopPropagation(); return; }
+    const i = tabs.indexOf(e.target.closest('a')); if (i < 0 || !small.matches || e.metaKey || e.ctrlKey) return;
+    e.preventDefault(); if (location.hash === tabs[i].hash) return scrollTo({ top: 0, behavior: 'smooth' });
+    glide(i); requestAnimationFrame(() => requestAnimationFrame(() => { location.hash = tabs[i].hash; }));
+  }, true);
   row.addEventListener('dragstart', e => e.preventDefault());
 
   // Shrinks after scrolling down a little, and comes back on the way up or at either end.

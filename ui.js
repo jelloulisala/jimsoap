@@ -66,7 +66,7 @@
   document.head.insertAdjacentHTML('beforeend', '<style>@keyframes ln{from{stroke-dashoffset:1}}</style>');
 
   function countUp(root) {
-    if (still.matches) return;
+    if (still.matches || root.classList.contains('slid')) return;
     for (const el of root.querySelectorAll('[data-count]')) {
       const to = +el.dataset.count, t0 = performance.now(), dp = to % 1 ? 1 : 0;
       const f = t => { const x = Math.min(1, (t - t0) / 700), v = to * (1 - (1 - x) ** 4); el.textContent = dp ? v.toFixed(1) : Math.round(v).toLocaleString('en-GB'); if (x < 1 && el.isConnected) requestAnimationFrame(f); };

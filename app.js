@@ -615,7 +615,25 @@
   main.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
   main.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (view === 'app' && tab() === 'train' && Math.abs(dx) > 70 && Math.abs(dy) < 50) shift(dx < 0 ? 1 : -1); }, { passive: true });
   let lastTab = tab(), lastW = 0;
-  addEventListener('hashchange', () => { close(); redo = null; const t = tab(), d = TABS.indexOf(t) >= TABS.indexOf(lastTab) ? 'from-r' : 'from-l'; lastTab = t; if (['app', 'won', 'ready'].includes(view)) { view = 'app'; render(d); scrollTo(0, 0); } });
+  // Changing page: the old page and the new one move together, side by side, under the tab bar.
+  let runs = [], ghost = null;
+  function slide(way, draw) {
+    for (const r of runs) r.cancel(); runs = []; if (ghost) ghost.remove(); ghost = null;
+    if (still.matches || !main.animate || !main.firstChild) return draw();
+    const app = $('#app'), box = main.getBoundingClientRect(); ghost = document.createElement('div'); ghost.id = 'ghost'; ghost.inert = true; ghost.setAttribute('aria-hidden', 'true');
+    const old = document.createElement('div'); old.style.transform = `translateY(${box.top}px)`; old.append(...main.childNodes); const view = document.createElement('div'); view.className = 'pane'; view.append(old); ghost.append(view);
+    main.classList.add('slid'); draw(); scrollTo(0, 0); app.append(ghost); app.classList.add('sw'); ghost.style.left = main.getBoundingClientRect().left + 'px'; ghost.style.width = main.clientWidth + 'px';
+    const o = { duration: 440, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' }, x = v => ({ transform: `translate3d(${v * 100}%,0,0)` }), g = ghost;
+    runs = [g.animate([x(0), x(-way)], o), main.animate([x(way), x(0)], o)];
+    const edge = document.createElement('div'); edge.className = 'edge'; g.append(edge); edge.style[way > 0 ? 'left' : 'right'] = '100%';
+    runs.push(edge.animate([{ transform: `translateX(${-way * 50}%) scaleX(.3)`, opacity: 0 }, { transform: `translateX(${-way * 50}%) scaleX(1.25)`, opacity: 1, offset: .22 }, { transform: `translateX(${-way * 50}%) scaleX(.9)`, opacity: .9, offset: .45 }, { transform: `translateX(${-way * 50}%) scaleX(.4)`, opacity: 0, offset: .78 }, { transform: `translateX(${-way * 50}%) scaleX(.4)`, opacity: 0 }], { ...o, easing: 'linear' }));
+    const mine = runs; mine[1].onfinish = () => { for (const r of mine) r.cancel(); g.remove(); if (ghost === g) { ghost = null; runs = []; app.classList.remove('sw'); } };
+  }
+  addEventListener('hashchange', () => {
+    close(); redo = null; const t = tab(), was = lastTab, way = TABS.indexOf(t) >= TABS.indexOf(was) ? 1 : -1; lastTab = t; if (!['app', 'won', 'ready'].includes(view)) return;
+    const plain = view !== 'app' || t === was || t === 'workout' || was === 'workout'; view = 'app';
+    if (plain) { main.classList.remove('slid'); render(way > 0 ? 'from-r' : 'from-l'); scrollTo(0, 0); } else slide(way, () => render(' '));
+  });
   addEventListener('online', S.send);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { S.send(); if (rest) tick(); } });
   const wide = new ResizeObserver(() => { if (main.clientWidth !== lastW) { lastW = main.clientWidth; if ($('#chart')) progress(); } }); wide.observe(main);
