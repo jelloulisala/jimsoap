@@ -117,7 +117,7 @@ section{margin-top:32px}
 /* Own programs */
 .prg{display:flex;align-items:center;gap:12px;margin-top:16px;padding:10px 16px;min-height:56px;border-radius:18px;background:var(--s1);border:1px solid var(--line);color:inherit;text-decoration:none}.prg .g{flex:1;display:grid}.prg b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prg svg{color:var(--sky)}.prg .sky{font-weight:600}
 .prow{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:start}.prow>.row{grid-column:1/-1}.prow.on{border-color:var(--blue);background:var(--tint)}.fl2{display:grid;gap:6px}
-.pday{margin:0}#pb>.col{gap:12px}.pday .pl{margin-top:8px}.pday .li{border-bottom:1px solid var(--line)}.pday .li:last-child{border:0}.pday .ssa{border-bottom-color:transparent}.adv{display:grid;gap:8px;margin-top:16px;padding-inline-start:18px;list-style:disc;color:var(--t2)}
+.found{margin-top:20px;padding:14px 16px;border-radius:var(--r2);background:var(--tint);display:grid;gap:6px;justify-items:start}.found h3{font-size:15px}.found p{color:var(--t2)}.found a{color:var(--t1);text-decoration:underline;text-underline-offset:3px;min-height:32px;display:inline-flex;align-items:center}.rday{padding:12px 0;border-bottom:1px solid var(--line)}.rday p{margin-top:2px;color:var(--t2)}.pday{margin:0}#pb>.col{gap:12px}.pday .pl{margin-top:8px}.pday .li{border-bottom:1px solid var(--line)}.pday .li:last-child{border:0}.pday .ssa{border-bottom-color:transparent}.adv{display:grid;gap:8px;margin-top:16px;padding-inline-start:18px;list-style:disc;color:var(--t2)}
 .stp.sm{margin-top:6px;background:var(--s2);grid-template-columns:48px minmax(0,1fr) 48px}.stp.sm button{height:48px;background:#26334a}.stp.sm b{text-align:center;font:700 22px/28px var(--disp);font-variant-numeric:tabular-nums}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:44px;padding:0 14px;border-radius:22px;background:var(--s2);font-size:14px;font-weight:600;white-space:nowrap}.chips button[aria-pressed=true]{background:var(--blue);color:#fff}#sheet .chips button:not([aria-pressed=true]){background:#26334a}.chips.roll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}.chips.roll::-webkit-scrollbar{display:none}.chips.roll button{flex:none}
 .tools button:disabled{opacity:.35}.tk{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--s2);color:var(--sky);flex:none}.tk svg{width:18px;height:18px}[aria-pressed=true]>.tk{background:var(--ok);color:#04150d}.pdone{position:sticky;bottom:-24px;margin:8px -16px -24px;padding:20px 16px 24px;z-index:1;background:linear-gradient(#111a2a00,#111a2a 40%)}
@@ -239,6 +239,7 @@ html.ios{--gl:linear-gradient(180deg,rgb(255 255 255/.16),rgb(255 255 255/.05) 4
 <script src="extra.js"></script>
 <script src="store.js"></script>
 <script src="ui.js"></script>
+<script src="proof.js"></script>
 <script src="program.js"></script>
 <script src="app.js"></script>
 <script src="apple.js"></script>

@@ -10,7 +10,7 @@
     minSets: 4, growthSets: 10, ceiling: 25,        // weekly sets per muscle
     maxPerSession: 8,                                // direct sets per muscle per session
     start: { new: 6, mid: 10, adv: 12 },             // (design)
-    smallMuscleCap: 6,                               // calves and abs unless prioritised (design)
+    smallMuscleCap: 6,                               // abs unless prioritised (design)
     reps: { c: [6, 12], i: [10, 20] },               // (design)
     rest: { c: 150, i: 90 }, restHeavy: 180, workSeconds: 40, warmup: 300, // (design)
     rir: { c: [1, 3], i: [0, 2], new: [2, 3] },      // (design)
@@ -55,7 +55,7 @@
     ['dbcurl', 'Dumbbell curl', 'db', 'i', { biceps: 1 }, 1],
     ['bandcurl', 'Band curl', 'band', 'i', { biceps: 1 }, 2.5],
     ['squat', 'Barbell squat', 'bb', 'c', { quads: 1, glutes: 1 }, 2.5],
-    ['legpress', 'Leg press', 'mc', 'c', { quads: 1, glutes: .5 }, 5],
+    ['legpress', 'Leg press', 'mc', 'c', { quads: 1, glutes: 1 }, 5],
     ['legext', 'Leg extension', 'mc', 'i', { quads: 1 }, 2.5],
     ['goblet', 'Goblet squat', 'db', 'c', { quads: 1, glutes: 1 }, 2],
     ['bss', 'Dumbbell split squat', 'db', 'c', { quads: 1, glutes: 1 }, 2],
@@ -102,6 +102,21 @@
     6: ['Push', 'Pull', 'Legs', 'Push', 'Pull', 'Legs']
   };
   const ORDER = ['quads', 'hams', 'chest', 'back', 'glutes', 'shoulders', 'triceps', 'biceps', 'calves', 'abs'];
+
+  /* What trials that compared exercises showed, and the plan follows (studies are listed in proof.js):
+     - Squats and leg presses hardly grow the rectus femoris, leg extensions do.
+     - Hip hinges and leg curls grow different hamstrings.
+     - Pressing hardly grows the long head of the triceps, and arms overhead beat arms at the side.
+     So a muscle that gets enough sets in the week also gets its key exercise. */
+  const KEY = [['quads', ['legext']], ['hams', ['legcurl', 'slidecurl', 'bandlc']], ['hams', ['rdl', 'dbrdl', 'slrdl']], ['triceps', ['ohext', 'dbext']]];
+  const keys = ex => KEY.filter(k => k[1].includes(ex)), other = (list, a, days) => { const L = list.filter(e => e !== a && String(keys(e.id)) !== String(keys(a.id))), used = new Set(days.flatMap(d => d.items.map(i => i.ex))); return L.find(e => !used.has(e.id)) || L[0]; };
+  // Supersets: opposite muscles first, then any two different muscles. Two exercises for the same muscle cost reps, so they are never paired.
+  const FACING = { biceps: 'triceps', triceps: 'biceps', quads: 'hams', hams: 'quads', chest: 'back', back: 'chest' };
+  function couples(items) {
+    const m = i => BY[i.ex].main, out = new Map(); let L = items.filter(i => BY[i.ex].type === 'i');
+    for (const ok of [(a, b) => FACING[m(a)] === m(b), (a, b) => m(a) !== m(b)]) for (const a of L) { if (out.has(a)) continue; const b = L.find(x => x !== a && !out.has(x) && ok(a, x)); if (b) { out.set(a, b); out.set(b, a); } }
+    return out;
+  }
 
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
@@ -155,7 +170,7 @@
     for (const m in MUSCLES) {
       const pri = (p.prio || []).includes(m);
       let v = base;
-      if ((m === 'calves' || m === 'abs') && !pri) v = Math.min(v, RULES.smallMuscleCap);
+      if (m === 'abs' && !pri) v = Math.min(v, RULES.smallMuscleCap);
       if (pri) v = Math.max(RULES.growthSets, v * RULES.volumeStep);
       v *= (p.adj && p.adj[m]) || 1;
       t[m] = Math.round(clamp(v, RULES.minSets, RULES.ceiling));
@@ -164,12 +179,11 @@
   }
 
   function daySeconds(items) {
-    const iso = items.filter(i => BY[i.ex].type === 'i');
-    const paired = items.superset && iso.length > 1;
+    const two = !items.custom && items.superset ? couples(items) : null;
     return RULES.warmup + items.reduce((s, i) => {
       const ty = BY[i.ex].type;
       const rest = i.rest || (ty === 'c' && items.heavy ? RULES.restHeavy : RULES.rest[ty]);
-      const per = RULES.workSeconds + ((items.custom ? i.pair : paired && ty === 'i') ? rest / 2 : rest);
+      const per = RULES.workSeconds + ((items.custom ? i.pair : two && two.has(i)) ? rest / 2 : rest);
       return s + i.sets * per;
     }, 0);
   }
@@ -193,9 +207,10 @@
 
     const got = Object.fromEntries(Object.keys(MUSCLES).map(m => [m, 0]));
     for (const m of ORDER) {
-      const total = Math.round(goal[m] - got[m]);
+      // Squats and hinges fill most of the glute sets. Someone who puts glutes first also gets hip thrusts (6 sets is design).
+      const total = Math.max(Math.round(goal[m] - got[m]), m === 'glutes' && prio.includes(m) ? Math.min(6, Math.floor(RULES.ceiling - got[m])) : 0);
       const on = days.filter(d => d.muscles.includes(m));
-      const list = options(m, p.eq);
+      const all = options(m, p.eq), loaded = all.filter(e => e.eq !== 'bw' && e.eq !== 'band'), list = (p.eq === 'db' || p.eq === 'bw') || !loaded.length ? all : loaded;
       if (total < 1 || !on.length || !list.length) continue;
       const use = Math.min(on.length, Math.max(1, Math.floor(total / 2)));
       // Spread out from the lightest days, then keep them in weekly order.
@@ -203,14 +218,19 @@
       pick.forEach((d, j) => {
         const n = Math.min(RULES.maxPerSession, Math.floor(total / use) + (j < total % use ? 1 : 0));
         const a = list[j % Math.min(3, list.length)];
-        const b = list[(j + 1) % list.length];
-        const parts = n > 4 && b !== a ? [[a, Math.ceil(n / 2)], [b, Math.floor(n / 2)]] : [[a, n]];
+        const b = other(list, a, days) || list[(j + 1) % list.length];
+        const parts = n > 4 && b !== a && days.length > 1 && m !== 'calves' && m !== 'abs' ? [[a, Math.ceil(n / 2)], [b, Math.floor(n / 2)]] : [[a, n]];
         for (const [e, sets] of parts) {
           if (!sets) continue;
           d.items.push({ ex: e.id, slot: e.id, sets });
-          for (const x in e.m) got[x] += sets * e.m[x];
         }
       });
+      const mine = () => days.flatMap(d => d.items.filter(i => BY[i.ex].main === m).map(i => [d, i]));
+      for (const [k, ids] of KEY) if (k === m && total > 4 && days.length > 1 && !mine().some(([, i]) => ids.includes(i.ex))) {
+        const e = list.find(x => ids.includes(x.id)), at = e && mine().filter(([, i]) => i.sets > 2).sort((a, b) => b[1].sets - a[1].sets || b[0].n - a[0].n)[0]; if (!at) continue;
+        const n = Math.floor(at[1].sets / 2); at[1].sets -= n; at[0].items.push({ ex: e.id, slot: e.id, sets: n });
+      }
+      for (const [, i] of mine()) for (const x in BY[i.ex].m) got[x] += i.sets * BY[i.ex].m[x];
     }
 
     // Swaps the person chose, kept to one use per day
@@ -225,11 +245,11 @@
       if (daySeconds(d.items) > budget) d.items.superset = true;
       let guard = 80;
       while (daySeconds(d.items) > budget && guard--) {
-        const t = tally(days);
+        const t = tally(days), all = days.flatMap(x => x.items), last = i => i.sets < 3 && KEY.some(([, ids]) => ids.includes(i.ex) && all.filter(o => ids.includes(o.ex)).length === 1);
         const rank = d.items.filter(i => i.sets > 1 || d.items.length > 3).map(i => {
           const m = BY[i.ex].main;
           const spare = t[m] - (prio.includes(m) ? RULES.growthSets : RULES.minSets);
-          return { i, s: spare - (prio.includes(m) ? 50 : 0) };
+          return { i, s: spare - (prio.includes(m) ? 50 : 0) - (last(i) ? 30 : 0) + (m === 'calves' && !prio.includes(m) && t[m] > RULES.smallMuscleCap ? 4 : 0) }; // short on time: calves give way first (design)
         }).sort((a, b) => b.s - a.s);
         if (!rank.length) break;
         const it = rank[0].i;
@@ -245,8 +265,9 @@
       d.items.sort((a, b) => lead(a) - lead(b));
       d.items.superset = ss;
       if (ss) {
-        const iso = d.items.filter(i => BY[i.ex].type === 'i');
-        for (let k = 0; k + 1 < iso.length; k += 2) { iso[k].pair = iso[k + 1].ex; iso[k + 1].pair = iso[k].ex; }
+        const P = couples(d.items), done = new Set(), L = []; // partners stand next to each other
+        for (const i of d.items) if (!done.has(i)) { L.push(i); done.add(i); const o = P.get(i); if (o) { L.push(o); done.add(o); i.pair = o.ex; o.pair = i.ex; } }
+        d.items = L; d.items.superset = ss;
       }
       d.minutes = Math.round(daySeconds(d.items) / 60);
     }

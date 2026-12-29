@@ -29,21 +29,40 @@ window.Program = api => {
     main.innerHTML = L10n.html(`<div class="in">${head('#train', 'Back to Train', 'Training program')}<p class="sub" style="margin-top:16px">Follow the plan Jimsoap makes for you, or build your own. Your next weights are worked out either way.</p>
       ${bp ? `<div class="card prow" style="margin-top:20px"><div class="g"><h2>Not saved yet</h2><p class="lb" style="margin-top:4px">${bp.name ? raw(esc(bp.name)) : 'New program'}</p></div><div class="row wrap"><a class="b go sm" href="#build">Continue</a><button class="b sm" data-a="dropbp">Discard</button></div></div>` : ''}
       <div class="col" style="margin-top:20px;gap:12px">${row('', 'Jimsoap plan', 'Made from your answers. It adapts to your goal and your progress.', !g)}${L.map(x => row(x.id, raw(esc(x.name)), facts(x), g && g.id === x.id)).join('')}</div>
-      <button class="b full" data-a="newprog" style="margin-top:20px">${ico('plus')}Make my own program</button><button class="b full" data-a="code" style="margin-top:8px">I have a code</button></div>`);
+      <button class="b full" data-a="newprog" style="margin-top:20px">${ico('plus')}Make my own program</button><button class="b full" data-a="code" style="margin-top:8px">I have a code</button>
+      <section><h2>Ready-made programs</h2><p class="sub" style="margin-top:4px">Built from studies, for your equipment, your level and your time.</p><div class="list" style="margin-top:8px">${Proof.READY.map(r => `<button class="li" style="min-height:60px" data-a="ready" data-v="${r.id}"><span class="g"><b>${r.name}</b><br><span class="lb">${r.min ? `${r.days} days a week, ${r.min} min each` : `${r.days} days a week`}</span></span>${ico('right')}</button>`).join('')}</div></section></div>`);
   }
   const SPLITS = [['full', 'Full body', 3], ['ul', 'Upper and lower', 4, ['Upper', 'Lower', 'Upper', 'Lower']], ['ppl', 'Push, pull, legs', 3, ['Push', 'Pull', 'Legs']], ['ppl2', 'Push, pull, legs twice', 6]];
   function newProgram() {
     if (list().length >= MAX.programs) return toast('You can keep up to 20 programs. Delete one first.');
     sheet('How do you want to start?', `<div class="opts" style="margin-top:16px"><button class="opt" data-a="startprog" data-v="empty"><span><b>Empty program</b><small>Choose every day and exercise yourself</small></span></button><button class="opt" data-a="startprog" data-v="copy"><span><b>Copy my current plan</b><small>Then change what you want</small></span></button>${SPLITS.map(([k, l, n]) => `<button class="opt" data-a="startprog" data-v="${k}"><span><b>${l}</b><small>${n} days a week, ready to edit</small></span></button>`).join('')}</div>`);
   }
+  const fill = (pl, wd, p) => pl.days.map((d, i) => ({ wd: wd[i], name: clean(L10n.text(d.label), 24), items: d.items.map((x, k) => { const [lo, hi] = x.lo ? [x.lo, x.hi] : E.repRange(x.ex, p); return { ex: x.ex, n: x.sets, lo, hi, ...(x.rest ? { rest: x.rest } : {}), ...(x.pair && d.items[k + 1] && d.items[k + 1].ex === x.pair ? { ss: true } : {}) }; }) }));
   function startProgram(v) {
-    const p = profile(), s = SPLITS.find(x => x[0] === v), plain = { ...p, prog: null, wk: null }, text = L10n.text;
-    bp = { name: s ? text(s[1]) : '', days: [] };
+    const p = profile(), s = SPLITS.find(x => x[0] === v), plain = { ...p, prog: null, wk: null };
+    bp = { name: s ? L10n.text(s[1]) : '', days: [] };
     if (v !== 'empty') {
       const pl = E.plan(s ? { ...plain, days: s[2], split: s[3] } : { ...p, wk: null }), wd = pl.custom ? pl.days.map(d => d.wd) : s && p.wd.length !== s[2] ? { 3: [0, 2, 4], 4: [0, 1, 3, 4], 6: [0, 1, 2, 3, 4, 5] }[s[2]] : p.wd;
-      bp.days = pl.days.map((d, i) => ({ wd: wd[i], name: clean(text(d.label), 24), items: d.items.map((x, k) => { const [lo, hi] = x.lo ? [x.lo, x.hi] : E.repRange(x.ex, p); return { ex: x.ex, n: x.sets, lo, hi, ...(x.rest ? { rest: x.rest } : {}), ...(x.pair && d.items[k + 1] && d.items[k + 1].ex === x.pair ? { ss: true } : {}) }; }) }));
+      bp.days = fill(pl, wd, p);
     }
     keep(); close(); location.hash = 'build';
+  }
+
+  /* ---------- Ready-made programs ---------- */
+  const ready = id => {
+    const p = profile(), r = Proof.READY.find(x => x.id === id), pl = E.plan({ ...p, prog: null, wk: null, swaps: {}, days: r.days, split: r.split, prio: r.prio || [], min: r.min || p.min, ...(r.cur ? { cur: r.cur, adj: {} } : {}) });
+    return { r, days: fill(pl, p.wd.length === r.days && !r.prio ? p.wd : r.wd, p) };
+  };
+  function readySheet(id) {
+    const { r, days } = ready(id), g = { id: 'x', days };
+    sheet(r.name, `<div style="margin-top:12px">${days.map(d => `<div class="rday"><p class="lb">${Day(d.wd)}</p><h3>${raw(esc(d.name))}</h3><p>${raw(d.items.map(i => `${i.n}\u00a0×\u00a0${esc(L10n.text(E.BY[i.ex].name))}`).join(sep()))}</p></div>`).join('')}</div>
+      <div class="found"><h3>Why it works</h3><p>${r.why}</p><a href="https://doi.org/${r.by[1]}">${raw(r.by[0])}</a></div>
+      <div class="col" style="margin-top:20px"><button class="b go full" data-a="ready!" data-v="${id}">Use this program</button><button class="b full" data-a="readyedit" data-v="${id}">${ico('edit')}Change it first</button></div>`, facts(g));
+  }
+  function useReady(id) {
+    if (list().length >= MAX.programs) return toast('You can keep up to 20 programs. Delete one first.');
+    const { r, days } = ready(id), k = 'r-' + now(); S.save(k, { k: 'r', id: k, at: now(), name: L10n.text(r.name), days }); learn();
+    const was = use(k); close(); location.hash = 'train'; toast('Your program is in the calendar.', () => { S.save('profile', was); S.drop(k); learn(); });
   }
 
   /* ---------- Codes ----------
@@ -131,7 +150,7 @@ window.Program = api => {
   }
 
   const act = {
-    code: codeSheet,
+    code: codeSheet, ready: b => readySheet(b.dataset.v), 'ready!': b => useReady(b.dataset.v), readyedit: b => { const { r, days } = ready(b.dataset.v); bp = { name: L10n.text(r.name), days }; keep(); close(); location.hash = 'build'; },
     newprog: newProgram, startprog: b => startProgram(b.dataset.v), dropbp: () => { const old = bp; bp = null; keep(); programs(); toast('Discarded.', () => { bp = old; keep(); }); },
     useprog: b => { const was = use(b.dataset.id); again(); toast(b.dataset.id ? 'Your program is in the calendar.' : 'You are back on the Jimsoap plan.', () => S.save('profile', was)); },
     editprog: b => { const g = S.copy(S.docs[b.dataset.id]); if (!bp || bp.id !== g.id) bp = { id: g.id, name: g.name, days: g.days }; keep(); location.hash = 'build'; },
