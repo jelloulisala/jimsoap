@@ -1,5 +1,5 @@
 /* Keeps Jimsoap on the phone so it opens without internet. build.py fills in the two values. */
-const VERSION = '5abdff84f7', FILES = ["app.js", "apple.js", "engine.js", "extra.js", "extra.mp3", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "index.html", "inter.woff2", "l10n.js", "manifest.webmanifest", "phone.js", "store.js", "trophies.js", "ui.js", "words.js"], NAME = 'jimsoap-' + VERSION;
+const VERSION = 'e368256986', FILES = ["app.js", "apple.js", "engine.js", "extra.js", "extra.mp3", "extra2.mp3", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "index.html", "inter.woff2", "l10n.js", "manifest.webmanifest", "phone.js", "store.js", "trophies.js", "ui.js", "words.js"], NAME = 'jimsoap-' + VERSION;
 addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => skipWaiting())));
 addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('jimsoap-') && n !== NAME).map(n => caches.delete(n)))).then(() => clients.claim())));
 addEventListener('fetch', e => {
