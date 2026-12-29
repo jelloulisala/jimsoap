@@ -67,7 +67,12 @@
   if ('serviceWorker' in navigator && isSecureContext) {
     const had = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { reg = r; }).catch(() => {});
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) fresh = true; });
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!had) return;
+      // Just opened and nothing being typed or trained: show the new version at once. Otherwise wait for the next return.
+      const busy = document.hidden || document.querySelector('dialog[open]') || location.hash === '#workout' || !document.querySelector('#ask').hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+      if (performance.now() < 30000 && !busy) location.reload(); else fresh = true;
+    });
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;

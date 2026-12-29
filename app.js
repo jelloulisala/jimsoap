@@ -1,6 +1,6 @@
 /* Jimsoap: screens. Rules live in engine.js, saving in store.js, drawing in ui.js. */
 {
-  const E = Engine, S = Store, T = Trophies, { $, esc, ico, body, thumb, bell, ring, spark, line, countUp, N, sheet, close, still, dlg } = UI;
+  const VERSION = '1.4', E = Engine, S = Store, T = Trophies, { $, esc, ico, body, thumb, bell, ring, spark, line, countUp, N, sheet, close, still, dlg } = UI;
   const copy = S.copy, $$ = s => [...document.querySelectorAll(s)], main = $('#main');
   const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) && n >= 0 ? n : null; };
   const kg = v => String(Math.round(v * 100) / 100), fmt = n => Math.round(n).toLocaleString('en-GB'), one = (n, a, b) => `${n} ${n === 1 ? a : b}`;
@@ -475,7 +475,7 @@
       <section><div class="row sp"><h2>Trophies</h2><a class="tx row" href="#trophies" style="text-decoration:none">See all</a></div><a class="shelf" href="#trophies" aria-label="${Object.keys(got()).length} of ${T.LIST.length} trophies earned">${shelf()}</a></section>
       <section class="two"><div>${['Plan'].map(g => `<h2>Your plan</h2><div class="list">${vis.filter(x => x.g === g).map(row).join('')}</div>`).join('')}</div><div><h2>Your body</h2><div class="list">${vis.filter(x => x.g !== 'Plan').map(row).join('')}</div><p class="lb" style="margin-top:12px">Tap an answer to change it. Your calories and plan update at once.</p></div></section>
       <section class="two"><div><h2>What the plan is based on</h2><div class="list">${PAPERS.map(([t, a, d]) => `<div class="li" style="min-height:52px"><span class="g">${t}</span><a class="r" href="https://doi.org/${d}" style="white-space:nowrap">${a}</a></div>`).join('')}</div><p class="lb" style="margin-top:12px">Starting sets, load steps, activity factors and calorie changes are sensible defaults. No trial has tested this full plan. This is general information for healthy adults, not medical advice.</p></div>
-      <div><h2>Your data</h2><p id="where" class="sub" style="margin:4px 0 16px"></p><div class="col" style="gap:8px"><button class="b" data-a="export">${S.disk ? 'Save a backup file' : 'Copy all my data'}</button><button class="b" data-a="restore">Restore a backup</button>${S.disk ? '' : '<button class="b" data-a="logout">Log out</button>'}<button class="b red" data-a="wipe">Delete all my data</button></div></div></section></div>`;
+      <div><h2>Your data</h2><p id="where" class="sub" style="margin:4px 0 16px"></p><div class="col" style="gap:8px"><button class="b" data-a="export">${S.disk ? 'Save a backup file' : 'Copy all my data'}</button><button class="b" data-a="restore">Restore a backup</button>${S.disk ? '' : '<button class="b" data-a="logout">Log out</button>'}<button class="b red" data-a="wipe">Delete all my data</button></div><p class="lb" style="margin-top:16px">Jimsoap ${VERSION}</p></div></section></div>`;
     status();
   }
   function status() {
@@ -616,18 +616,29 @@
   main.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (view === 'app' && tab() === 'train' && Math.abs(dx) > 70 && Math.abs(dy) < 50) shift(dx < 0 ? 1 : -1); }, { passive: true });
   let lastTab = tab(), lastW = 0;
   // Changing page: the old page and the new one move together, side by side, under the tab bar.
+  // Safari starts the clock before the new page is drawn, so the slide waits, paused, until it has been.
   let runs = [], ghost = null;
   function slide(way, draw) {
     for (const r of runs) r.cancel(); runs = []; if (ghost) ghost.remove(); ghost = null;
-    if (still.matches || !main.animate || !main.firstChild) return draw();
-    const app = $('#app'), box = main.getBoundingClientRect(); ghost = document.createElement('div'); ghost.id = 'ghost'; ghost.inert = true; ghost.setAttribute('aria-hidden', 'true');
-    const old = document.createElement('div'); old.style.transform = `translateY(${box.top}px)`; old.append(...main.childNodes); const view = document.createElement('div'); view.className = 'pane'; view.append(old); ghost.append(view);
-    main.classList.add('slid'); draw(); scrollTo(0, 0); app.append(ghost); app.classList.add('sw'); ghost.style.left = main.getBoundingClientRect().left + 'px'; ghost.style.width = main.clientWidth + 'px';
-    const o = { duration: 440, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' }, x = v => ({ transform: `translate3d(${v * 100}%,0,0)` }), g = ghost;
-    runs = [g.animate([x(0), x(-way)], o), main.animate([x(way), x(0)], o)];
-    const edge = document.createElement('div'); edge.className = 'edge'; g.append(edge); edge.style[way > 0 ? 'left' : 'right'] = '100%';
-    runs.push(edge.animate([{ transform: `translateX(${-way * 50}%) scaleX(.3)`, opacity: 0 }, { transform: `translateX(${-way * 50}%) scaleX(1.25)`, opacity: 1, offset: .22 }, { transform: `translateX(${-way * 50}%) scaleX(.9)`, opacity: .9, offset: .45 }, { transform: `translateX(${-way * 50}%) scaleX(.4)`, opacity: 0, offset: .78 }, { transform: `translateX(${-way * 50}%) scaleX(.4)`, opacity: 0 }], { ...o, easing: 'linear' }));
-    const mine = runs; mine[1].onfinish = () => { for (const r of mine) r.cancel(); g.remove(); if (ghost === g) { ghost = null; runs = []; app.classList.remove('sw'); } };
+    if (!main.animate || !main.firstChild) return draw();
+    const app = $('#app'), box = main.getBoundingClientRect(), g = ghost = document.createElement('div'); g.id = 'ghost'; g.inert = true; g.setAttribute('aria-hidden', 'true');
+    const old = document.createElement('div'), pane = document.createElement('div'), edge = document.createElement('div'); old.style.transform = `translateY(${box.top}px)`; old.append(...main.childNodes); pane.className = 'pane'; pane.append(old); g.append(pane);
+    main.classList.add('slid'); draw(); scrollTo(0, 0); app.append(g); app.classList.add('sw'); g.style.left = app.getBoundingClientRect().left + 'px'; g.style.width = main.clientWidth + 'px';
+    const o = { duration: 480, easing: 'cubic-bezier(.4,.08,.12,1)', fill: 'both' }, x = v => ({ transform: `translate3d(${v * 100}%,0,0)` });
+    if (still.matches) runs = [g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'both' }), main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, fill: 'both' })]; // Reduce Motion: a fade instead
+    else {
+      edge.className = 'edge'; g.append(edge); edge.style[way > 0 ? 'left' : 'right'] = '100%'; const e = (s, opacity, offset) => ({ transform: `translateX(${-way * 50}%) scaleX(${s})`, opacity, offset });
+      runs = [g.animate([x(0), x(-way)], o), main.animate([x(way), x(0)], o), edge.animate([e(.4, 0, 0), e(1.25, 1, .2), e(1, 1, .5), e(.5, 0, .85), e(.5, 0, 1)], { ...o, easing: 'linear' })];
+    }
+    const mine = runs; for (const r of mine) { r.pause(); r.currentTime = 0; }
+    // Starts once frames arrive on time again, which means that both pages have been drawn.
+    const t0 = performance.now(); let last = t0, n = 0;
+    const step = t => {
+      if (ghost !== g) return; const gap = t - last; last = t;
+      if (++n > 2 && (gap < 40 || t - t0 > 260)) { for (const r of mine) { r.currentTime = 0; r.play(); } } else requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    mine[1].onfinish = () => { if (ghost !== g) return; for (const r of mine) r.cancel(); g.remove(); ghost = null; runs = []; app.classList.remove('sw'); };
   }
   addEventListener('hashchange', () => {
     close(); redo = null; const t = tab(), was = lastTab, way = TABS.indexOf(t) >= TABS.indexOf(was) ? 1 : -1; lastTab = t; if (!['app', 'won', 'ready'].includes(view)) return;
