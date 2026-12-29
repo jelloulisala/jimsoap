@@ -97,9 +97,16 @@
 
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
-  function options(muscle, eq) {
+  // Exercises the person added. They can be swapped in, but the plan never picks them by itself.
+  const STEP = { bb: 2.5, mc: 2.5, db: 2, bw: 2.5, band: 2.5 };
+  function own(list) {
+    for (let i = EX.length - 1; i >= 0; i--) if (EX[i].own) { delete BY[EX[i].id]; EX.splice(i, 1); }
+    for (const d of list) { const e = { id: d.id, name: d.name, eq: d.eq, type: d.type, m: { [d.main]: 1, ...(d.also ? { [d.also]: .5 } : {}) }, step: STEP[d.eq] || 2.5, main: d.main, own: true, off: !!d.off }; EX.push(e); BY[e.id] = e; }
+  }
+
+  function options(muscle, eq, all) {
     const kit = KIT[eq] || KIT.gym;
-    const own = EX.filter(e => e.main === muscle && kit.includes(e.eq));
+    const own = EX.filter(e => e.main === muscle && !e.off && (e.own ? all : kit.includes(e.eq)));
     // With a full gym, body-weight versions are only offered as swaps, so they go last.
     return own.sort((a, b) => (kit.indexOf(a.eq) > 2) - (kit.indexOf(b.eq) > 2));
   }
@@ -381,6 +388,6 @@
   }
 
   const api = {
-    repRange, food, weightTrend, week, dayStart, addDays, dayKey, monday, MUSCLES, RULES, EX, BY, options, weeklyTargets, plan, target, step, history, best, e1rm, weekKey, recovery, review, needsRecovery, plates, rirRange, working };
+    repRange, food, weightTrend, week, dayStart, addDays, dayKey, monday, MUSCLES, RULES, EX, BY, options, weeklyTargets, plan, own, target, step, history, best, e1rm, weekKey, recovery, review, needsRecovery, plates, rirRange, working };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);

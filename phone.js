@@ -29,10 +29,10 @@
       const as = t => new File([text], t === 'text/plain' ? name.replace('.json', '.txt') : name, { type: t });
       const file = ['application/json', 'text/plain'].map(as).find(f => { try { return navigator.canShare && navigator.canShare({ files: [f] }); } catch { return false; } });
       if (file && matchMedia('(pointer:coarse)').matches) {
-        try { await navigator.share({ files: [file] }); say('Backup shared.'); return; } catch (e) { if (e.name === 'AbortError') return; }
+        try { await navigator.share({ files: [file] }); say('Backup shared.'); return true; } catch (e) { if (e.name === 'AbortError') return false; }
       }
       const a = document.createElement('a'), url = URL.createObjectURL(as('application/json'));
-      a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000); say('Backup file saved to your downloads.');
+      a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000); say('Backup file saved to your downloads.'); return true;
     }
   };
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

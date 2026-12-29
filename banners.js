@@ -230,15 +230,15 @@
   /* ---------- Playing them ---------- */
   const NICE = { first: 1.2, week: 3.5, w10: 1.1, g10: 4.4, w50: .45, pr25: 3.36, w100: .7, goal: .6 }, kept = new Map(); // NICE: the moment to show when a banner has to hold still
   const layer = (id, i, f, w, h, k, x, y, o) => { const key = [id, i, w, h, o.n, o.h].join(); let s = kept.get(key); if (!s) { if (kept.size > 70) kept.clear(); s = document.createElement('canvas'); s.width = w; s.height = h; const c = s.getContext('2d'); c.setTransform(k, 0, 0, k, x, y); f(c, o); kept.set(key, s); } return s; };
-  function draw(cv, t) {
-    const w = cv.width, h = cv.height, k = Math.max(w / 400, h / 160), x = w - 400 * k, y = (h - 160 * k) / 2, c = cv._c || (cv._c = cv.getContext('2d')), id = ART[cv.dataset.b] ? cv.dataset.b : 'base', o = { n: cv.dataset.n || '', h: +cv.dataset.h || 0 };
+  function draw(cv, t, hold) { // a picture may say its own size, and sit in the middle instead of on the right
+    const id = ART[cv.dataset.b] ? cv.dataset.b : 'base', [aw, ah] = ART[id].size || [400, 160], w = cv.width, h = cv.height, k = Math.max(w / aw, h / ah), x = (w - aw * k) / (ART[id].mid ? 2 : 1), y = (h - ah * k) / 2, c = cv._c || (cv._c = cv.getContext('2d')), o = { n: cv.dataset.n || '', h: +cv.dataset.h || 0, hold };
     ART[id].forEach((f, i) => { if (f.still) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(layer(id, i, f, w, h, k, x, y, o), 0, 0); } else { c.save(); c.setTransform(k, 0, 0, k, x, y); f(c, t, o); c.restore(); } });
   }
   const live = document.getElementsByClassName('skin'), calm = matchMedia('(prefers-reduced-motion:reduce)'), locked = cv => !!cv.closest('.off'), rest = cv => NICE[cv.dataset.b] ?? 2; let on = false;
   const size = cv => { const w = cv.clientWidth, h = cv.clientHeight, d = Math.min(2, devicePixelRatio || 1); if (!w || !h) return false; if (cv._w !== w || cv._h !== h) { cv._w = w; cv._h = h; cv.width = Math.round(w * d); cv.height = Math.round(h * d); cv._new = true; } return true; };
   const now = () => performance.now() / 1000;
   const seen = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { e.target._out = !e.isIntersecting; })) : null;
-  const first = cv => { if (!size(cv)) return; draw(cv, calm.matches || locked(cv) ? rest(cv) : now()); cv._new = false; cv._at = 0; if (seen) seen.observe(cv); };
+  const first = cv => { if (!size(cv)) return; const hold = calm.matches || locked(cv); draw(cv, hold ? rest(cv) : now(), hold); cv._new = false; cv._at = 0; if (seen) seen.observe(cv); };
   function fresh() { const t0 = performance.now(); for (const cv of live) { if (performance.now() - t0 > 14) break; if (!cv._c) first(cv); } // the rest follow in the next frames
     if (live.length && !on) { on = true; requestAnimationFrame(tick); } }
   function tick(ms) {
@@ -247,7 +247,7 @@
     const top = document.querySelector('dialog[open]'), t0 = performance.now();
     for (const cv of live) {
       if (!cv._c) { if (performance.now() - t0 < 10) first(cv); continue; } if (cv._out || top && !top.contains(cv) || ms - cv._at < (cv._w < 220 || cv.parentNode.className === 'hb' ? 46 : 30) || !size(cv)) continue;
-      const hold = calm.matches || locked(cv); cv._at = hold ? ms + 400 : ms; if (hold && !cv._new) continue; cv._new = false; draw(cv, hold ? rest(cv) : now());
+      const hold = calm.matches || locked(cv); cv._at = hold ? ms + 400 : ms; if (hold && !cv._new) continue; cv._new = false; draw(cv, hold ? rest(cv) : now(), hold);
     }
   }
   new MutationObserver(fresh).observe(document.documentElement, { childList: true, subtree: true });
