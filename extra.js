@@ -7,34 +7,36 @@
   const rr = (x, y, w, h, r) => `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}z`;
   const puff = (c, x, y, r, a) => { if (a <= .004) return; c.fillStyle = rad(c, x, y, r, [0, `rgba(226,218,244,${a})`], [.55, `rgba(196,184,226,${a * .55})`], [1, 'rgba(170,160,210,0)']); c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
 
-  /* The car from above, nose to the right */
+  /* The car from above, nose to the right: a long-roofed hatchback with four doors */
   function top(c, steer) {
-    c.fillStyle = lin(c, 60, 0, 330, 0, [0, 'rgba(255,240,196,.5)'], [1, 'rgba(255,240,196,0)']); for (const s of [-1, 1]) { c.beginPath(); c.moveTo(58, s * 20); c.lineTo(330, s * 20 - 58); c.lineTo(330, s * 20 + 58); c.fill(); }
-    fill(c, rr(-70, -29, 142, 58, 16), 'rgba(0,0,0,.4)');
-    for (const [x, y, w] of [[40, -28, steer], [40, 28, steer], [-42, -28, 0], [-42, 28, 0]]) { c.save(); c.translate(x, y); c.rotate(w); fill(c, rr(-13, -5, 26, 10, 3), '#07080c'); c.restore(); }
-    fill(c, 'M-66 -22Q-66 -29 -58 -29H44Q66 -28 69 -12V12Q66 28 44 29H-58Q-66 29 -66 22z', lin(c, 0, -29, 0, 29, [0, V.a], [.5, V.b], [1, V.c]));
-    fill(c, 'M26 -23Q38 0 26 23L8 19Q14 0 8 -19z', '#0d1020'); fill(c, 'M-58 -20L-46 -18Q-49 0 -46 18L-58 20Q-61 0 -58 -20z', '#0d1020');
-    fill(c, 'M6 -20Q12 0 6 20H-44Q-47 0 -44 -20z', lin(c, 0, -20, 0, 20, [0, V.hi], [.4, V.a], [1, V.b])); fill(c, 'M4 -24L22 -26 14 -22H-40L-36 -25zM4 24L22 26 14 22H-40L-36 25z', '#0d1020');
-    line(c, 'M34 -18Q46 -14 62 -13M34 18Q46 14 62 13', 'rgba(255,255,255,.25)', 1.6); fill(c, rr(-71, -27, 7, 54, 3), V.d);
-    fill(c, rr(60, -25, 8, 10, 3) + rr(60, 15, 8, 10, 3), '#fff4cf'); fill(c, rr(-69, -25, 5, 11, 2) + rr(-69, 14, 5, 11, 2), '#ff3b5c'); fill(c, 'M14 -29l6 -8 6 1 -4 8zM14 29l6 8 6 -1 -4 -8z', V.b);
+    c.fillStyle = lin(c, 64, 0, 336, 0, [0, 'rgba(255,240,196,.5)'], [1, 'rgba(255,240,196,0)']); for (const s of [-1, 1]) { c.beginPath(); c.moveTo(64, s * 20); c.lineTo(336, s * 20 - 58); c.lineTo(336, s * 20 + 58); c.fill(); }
+    fill(c, rr(-78, -29, 156, 58, 16), 'rgba(0,0,0,.4)');
+    for (const [x, y, w] of [[46, -28, steer], [46, 28, steer], [-48, -28, 0], [-48, 28, 0]]) { c.save(); c.translate(x, y); c.rotate(w); fill(c, rr(-13, -5, 26, 10, 3), '#07080c'); c.restore(); }
+    fill(c, 'M-75 -21Q-75 -29 -66 -29H48Q70 -28 75 -13V13Q70 28 48 29H-66Q-75 29 -75 21z', lin(c, 0, -29, 0, 29, [0, V.a], [.5, V.b], [1, V.c]));
+    fill(c, 'M32 -23Q44 0 32 23L14 19Q20 0 14 -19z', '#0d1020'); fill(c, 'M-70 -20L-60 -18Q-63 0 -60 18L-70 20Q-73 0 -70 -20z', '#0d1020');
+    fill(c, 'M12 -20Q18 0 12 20H-58Q-61 0 -58 -20z', lin(c, 0, -20, 0, 20, [0, V.hi], [.4, V.a], [1, V.b])); fill(c, 'M10 -24L28 -26 20 -22H-54L-50 -25zM10 24L28 26 20 22H-54L-50 25z', '#0d1020');
+    line(c, 'M-18 -26V-21M-18 26V21M-40 -26V-21M-40 26V21', V.b, 2.4); line(c, 'M40 -18Q52 -14 68 -13M40 18Q52 14 68 13', 'rgba(255,255,255,.25)', 1.6); fill(c, rr(-75, -23, 5, 46, 2), V.d);
+    fill(c, 'M62 -26Q72 -23 74 -13L66 -14Q62 -19 62 -26zM62 26Q72 23 74 13L66 14Q62 19 62 26z', '#fff4cf'); fill(c, rr(-76, -27, 5, 14, 2) + rr(-76, 13, 5, 14, 2), '#ff3b5c'); fill(c, 'M20 -29l6 -8 6 1 -4 8zM20 29l6 8 6 -1 -4 -8z', V.b);
   }
   /* The car from the side, nose to the right, wheels on y = 0 */
   function side(c, t, spin, turn) {
-    c.save(); c.scale(1, .16); c.fillStyle = rad(c, 0, 0, 190, [0, 'rgba(0,0,0,.75)'], [.8, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,0)']); c.beginPath(); c.arc(0, 0, 190, 0, 7); c.fill(); c.restore();
-    const glass = new Path2D('M-106 -78L-88 -107Q-84 -111 -76 -111.500H8Q18 -111.500 25 -105L57 -78z');
-    fill(c, 'M-150 -20L-151 -47Q-151 -60 -144 -72L-119 -110Q-113 -119 -100 -120H12Q26 -120 36 -112L74 -80 126 -71Q146 -67 149 -48L151 -26Q151 -17 142 -16H-140Q-149 -15 -150 -20z', lin(c, 0, -120, 0, -14, [0, V.hi], [.22, V.a], [.62, V.b], [1, V.c]));
-    fill(c, 'M-122 -113L-148 -112 -146 -105 -126 -103z', V.c); fill(c, 'M-148 -30H150L151 -24Q151 -15 142 -15H-140Q-149 -15 -149 -24z', V.d);
-    fill(c, glass, lin(c, 0, -112, 0, -78, [0, '#1a2140'], [1, '#0a0d1b']));
+    c.save(); c.scale(1, .16); c.fillStyle = rad(c, 0, 0, 198, [0, 'rgba(0,0,0,.75)'], [.8, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,0)']); c.beginPath(); c.arc(0, 0, 198, 0, 7); c.fill(); c.restore();
+    const glass = new Path2D('M-134 -82L-120 -104Q-114 -113 -101 -114.500Q-50 -118 2 -116Q18 -115 29 -107L69 -82z');
+    fill(c, 'M-158 -20L-160 -45Q-160 -57 -155 -67L-139 -106Q-134 -118 -120 -120.500Q-60 -128 4 -125Q24 -124 38 -114L84 -83 134 -73Q153 -69 157 -50L160 -27Q160 -17 151 -16H-148Q-157 -15 -158 -20z', lin(c, 0, -126, 0, -14, [0, V.hi], [.2, V.a], [.6, V.b], [1, V.c]));
+    fill(c, 'M-140 -106L-133 -116 -124 -114 -141 -80 -149 -80z', '#0b0e1c'); fill(c, 'M-126 -121L-150 -117 -147 -111 -130 -113z', V.c); fill(c, 'M-157 -30H159L160 -25Q160 -15 151 -15H-148Q-157 -15 -157 -24z', '#170a38');
+    fill(c, glass, lin(c, 0, -116, 0, -82, [0, '#1a2140'], [1, '#0a0d1b'])); line(c, 'M-134 -81H70', 'rgba(222,212,255,.55)', 1.8);
     c.save(); c.clip(glass); // the driver: a seat, shoulders and a cap
-    fill(c, rr(-33, -103, 17, 40, 7), '#20253c'); fill(c, 'M-22 -72Q-14 -86 0 -86T20 -70V-60H-24z', '#11131f'); fill(c, 'M-10 -97Q-10 -108 2 -108T13 -96Q13 -85 3 -84T-10 -97z', '#b97f5c'); fill(c, 'M-12 -97Q-13 -111 1 -111T13 -100L25 -97Q25 -94 21 -94L-11 -95z', '#0b0c14');
-    line(c, 'M34 -74L28 -88', '#2b3150', 4); c.fillStyle = 'rgba(200,214,255,.1)'; c.beginPath(); c.moveTo(-70, -78); c.lineTo(-46, -112); c.lineTo(-30, -112); c.lineTo(-54, -78); c.fill(); c.restore();
-    fill(c, 'M-44 -112H-35L-33 -77H-43z', V.b); line(c, 'M-38 -76Q-41 -45 -36 -26M62 -76Q64 -44 56 -26M-36 -26H56', 'rgba(20,6,60,.55)', 1.6); fill(c, rr(-28, -66, 17, 4.5, 2), V.d); line(c, 'M-142 -62Q0 -74 144 -56', 'rgba(255,255,255,.28)', 1.8);
-    fill(c, 'M60 -84L72 -86Q77 -86 77 -80T70 -74L60 -76z', V.c); fill(c, 'M122 -66Q140 -64 146 -51L128 -52Q121 -56 122 -66z', '#fff3c9'); fill(c, 'M-149 -66L-138 -68Q-133 -61 -134 -52L-151 -50z', '#ff3658'); fill(c, 'M108 -36H149L150 -27H112z', '#120a26');
-    c.fillStyle = rad(c, 146, -56, 90, [0, 'rgba(255,240,190,.75)'], [.3, 'rgba(255,236,180,.22)'], [1, 'rgba(255,236,180,0)']); c.beginPath(); c.arc(146, -56, 90, 0, 7); c.fill();
-    for (const [x, w] of [[-92, 1], [94, turn]]) {
+    fill(c, rr(-66, -103, 15, 40, 7), '#1b2036'); c.save(); c.translate(17, -3); fill(c, rr(-31, -101, 16, 40, 7), '#20253c'); fill(c, 'M-22 -72Q-14 -86 0 -86T20 -70V-60H-24z', '#11131f'); fill(c, 'M-10 -97Q-10 -108 2 -108T13 -96Q13 -85 3 -84T-10 -97z', '#b97f5c'); fill(c, 'M-12 -97Q-13 -111 1 -111T13 -100L25 -97Q25 -94 21 -94L-11 -95z', '#0b0c14'); line(c, 'M34 -76L28 -89', '#2b3150', 4); c.restore();
+    c.fillStyle = 'rgba(200,214,255,.1)'; c.beginPath(); c.moveTo(-72, -82); c.lineTo(-48, -118); c.lineTo(-34, -118); c.lineTo(-58, -82); c.fill(); c.restore();
+    fill(c, 'M-22 -117H-13L-10 -81H-20zM-101 -115L-95 -115.500 -86 -81H-93z', '#07080f'); // the pillars between four doors
+    line(c, 'M-15 -80Q-18 -48 -13 -27M71 -80Q73 -46 66 -27M-13 -27H66M-15 -27H-62Q-66 -56 -84 -62L-88 -80', 'rgba(20,6,60,.6)', 1.7); fill(c, rr(-9, -70, 18, 4.5, 2) + rr(-82, -71, 18, 4.5, 2), V.d); line(c, 'M-8 -70.500H8M-81 -71.500H-65', 'rgba(230,220,255,.45)', 1.2);
+    line(c, 'M-154 -63Q-20 -74 140 -62', 'rgba(255,255,255,.34)', 2); line(c, 'M-60 -38Q10 -44 62 -40', 'rgba(20,6,60,.4)', 2.4);
+    fill(c, 'M70 -87L83 -89Q88 -89 88 -83T81 -77L70 -79z', V.c); fill(c, 'M126 -69Q148 -67 155 -52L134 -56Q126 -60 126 -69z', '#fff3c9'); line(c, 'M129 -67Q146 -65 153 -54', '#fff', 1.6); fill(c, 'M-157 -68L-128 -70 -131 -63 -146 -61 -148 -51 -160 -50z', '#ff3658'); fill(c, 'M118 -38H158L159 -28H122z', '#120a26');
+    c.fillStyle = rad(c, 154, -58, 90, [0, 'rgba(255,240,190,.75)'], [.3, 'rgba(255,236,180,.22)'], [1, 'rgba(255,236,180,0)']); c.beginPath(); c.arc(154, -58, 90, 0, 7); c.fill();
+    for (const [x, w] of [[-102, 1], [102, turn]]) {
       c.save(); c.translate(x, -27); c.beginPath(); c.arc(0, -2, 34, Math.PI, 0); c.lineTo(34, 12); c.lineTo(-34, 12); c.fillStyle = '#0a0616'; c.fill(); c.scale(w, 1);
-      c.fillStyle = '#0b0c12'; c.beginPath(); c.arc(0, 0, 28, 0, 7); c.fill(); c.fillStyle = '#c9cede'; c.beginPath(); c.arc(0, 0, 19, 0, 7); c.fill(); c.fillStyle = '#23283a'; c.beginPath(); c.arc(0, 0, 16.5, 0, 7); c.fill();
-      c.rotate(spin); for (let i = 0; i < 5; i++) { c.rotate(Math.PI * .4); fill(c, 'M-3 -3L-2 -17H2L3 -3z', '#dfe3f0'); } c.fillStyle = V.a; c.beginPath(); c.arc(0, 0, 4.5, 0, 7); c.fill(); c.restore();
+      c.fillStyle = '#0b0c12'; c.beginPath(); c.arc(0, 0, 28, 0, 7); c.fill(); c.fillStyle = '#c9cede'; c.beginPath(); c.arc(0, 0, 20, 0, 7); c.fill(); c.fillStyle = '#23283a'; c.beginPath(); c.arc(0, 0, 17.5, 0, 7); c.fill();
+      c.rotate(spin); for (let i = 0; i < 5; i++) { c.rotate(Math.PI * .4); fill(c, 'M-3 -3L-5 -18H-1L1 -4zM0 -4L1 -18H5L3 -3z', '#dfe3f0'); } c.fillStyle = V.a; c.beginPath(); c.arc(0, 0, 4.5, 0, 7); c.fill(); c.restore();
     }
   }
 
@@ -50,19 +52,19 @@
     const wheel = (s, y) => { const [x, z, h] = at(s); return [x + (Math.cos(h) * -42 - Math.sin(h) * y) * k, z + (Math.sin(h) * -42 + Math.cos(h) * y) * k]; };
     c.lineCap = 'round'; for (const y of [-27, 27]) { c.strokeStyle = 'rgba(4,4,9,.62)'; c.lineWidth = 9 * k; c.beginPath(); for (let s = -.35, f = 1; s <= t; s += .03, f = 0) { const [a, b] = wheel(s, y); f ? c.moveTo(a, b) : c.lineTo(a, b); } c.stroke(); }
     const smoke = lo => { for (let i = 0, s = -.3; s < t; s += .035, i++) { const age = t - s; if (age > 1.5 || (age < .22) !== lo) continue; const [a, b] = wheel(s, i % 2 ? 27 : -27); puff(c, a + (seed(i) - .5) * 40 * age * k, b + (seed(i + 50) - .5) * 40 * age * k, (14 + 62 * out(age / 1.5)) * k, .5 * (1 - age / 1.5)); } };
-    smoke(false); const [x, y, h] = at(t); c.save(); c.translate(x, y); c.rotate(h); c.scale(k * 1.28, k * 1.28); top(c, .6); c.restore(); smoke(true);
+    smoke(false); const [x, y, h] = at(t); c.save(); c.translate(x, y); c.rotate(h); c.scale(k * 1.2, k * 1.2); top(c, .6); c.restore(); smoke(true);
   }
   /* Shot 2: the same car slides to a stop, and the camera goes to the driver's window. */
   function stop(c, W, H, t) {
-    const k = W / 390, G = H * .64, u = out(P(t, 0, 1.55)), z = inn(P(t, 1.65, 2.75)), S = 1 + z * 8.5, x = mix(-W * .75, W * .5, u), v = 1 - P(t, 0, 1.55), lean = Math.sin(P(t, 1.25, 1.9) * 9) * (1 - P(t, 1.25, 1.9)) * .028 - v * .05, K = k * 1.02;
-    const fx = W * .5 + 2 * K, fy = G - 97 * K, sh = v * 3; c.save(); c.translate(W / 2, mix(fy, H * .47, z)); c.scale(S, S); c.translate(-fx + Math.sin(t * 71) * sh, -fy + Math.sin(t * 93) * sh);
+    const k = W / 390, G = H * .64, u = out(P(t, 0, 1.55)), z = inn(P(t, 1.65, 2.75)), S = 1 + z * 8.5, x = mix(-W * .75, W * .5, u), v = 1 - P(t, 0, 1.55), lean = Math.sin(P(t, 1.25, 1.9) * 9) * (1 - P(t, 1.25, 1.9)) * .028 - v * .05, K = k * .98;
+    const fx = W * .5 + 19 * K, fy = G - 100 * K, sh = v * 3; c.save(); c.translate(W / 2, mix(fy, H * .47, z)); c.scale(S, S); c.translate(-fx + Math.sin(t * 71) * sh, -fy + Math.sin(t * 93) * sh);
     c.fillStyle = lin(c, 0, 0, 0, G, [0, '#0b0a1f'], [.6, '#26134f'], [1, '#5b2a86']); c.fillRect(-W, -H, W * 3, H * 3); for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(255,255,255,${.2 + seed(i + 9) * .6})`; c.fillRect(seed(i) * W, seed(i + 70) * H * .42, 1.6, 1.6); }
     const mx = W * .74, my = H * .25; c.fillStyle = rad(c, mx, my, 130 * k, [0, 'rgba(250,236,255,.5)'], [1, 'rgba(250,236,255,0)']); c.fillRect(0, 0, W, H * .6); c.fillStyle = '#f7ecff'; c.beginPath(); c.arc(mx, my, 34 * k, 0, 7); c.fill();
     for (const [o, col, n, m] of [[0, '#1d0f42', 11, .26], [40, '#130a2e', 9, .17]]) for (let i = 0; i < n; i++) { const w = W / n * 1.25, h = H * m * (.45 + seed(i + o) * .55), bx = i * W / n - 6; c.fillStyle = col; c.fillRect(bx, G - 26 * k - h, w, h + 30 * k); for (let j = 0; j < 9; j++) if (seed(i * 9 + j + o) > .55) { c.fillStyle = 'rgba(255,214,140,.55)'; c.fillRect(bx + 6 + (j % 3) * w * .27, G - 14 * k - h + 10 * k + Math.floor(j / 3) * 17 * k, 5 * k, 7 * k); } }
     c.fillStyle = lin(c, 0, G - 26 * k, 0, H, [0, '#262a3f'], [.25, '#171a29'], [1, '#0a0b13']); c.fillRect(-W, G - 26 * k, W * 3, H); c.fillStyle = '#8f97b5'; c.fillRect(-W, G - 50 * k, W * 3, 7 * k); for (let i = -1; i < 7; i++) c.fillRect(i * 70 * k, G - 50 * k, 5 * k, 24 * k);
     c.fillStyle = 'rgba(255,255,255,.35)'; for (let i = -1; i < 5; i++) c.fillRect(i * 120 * k, G + 74 * k, 66 * k, 6 * k);
-    c.strokeStyle = 'rgba(3,3,8,.6)'; c.lineWidth = 7 * k; for (const w of [-92, 94]) { c.beginPath(); c.moveTo(-W, G + 1); c.lineTo(x + w * K, G + 1); c.stroke(); }
-    const smoke = lo => { for (let i = 0; i < 64; i++) { const s = i * .027, age = t - s; if (age < 0 || age > 1.9 || (i % 3 === 0) !== lo) continue; const sx = mix(-W * .75, W * .5, out(P(s, 0, 1.55))) - 100 * K; puff(c, sx - (6 + seed(i) * 30) * age * k, G - (8 + 44 * seed(i + 30) * age) * k, (22 + 78 * out(age / 1.9)) * k, .62 * (1 - age / 1.9) * (1 - P(s, 1.2, 1.7) * .8)); } };
+    c.strokeStyle = 'rgba(3,3,8,.6)'; c.lineWidth = 7 * k; for (const w of [-102, 102]) { c.beginPath(); c.moveTo(-W, G + 1); c.lineTo(x + w * K, G + 1); c.stroke(); }
+    const smoke = lo => { for (let i = 0; i < 64; i++) { const s = i * .027, age = t - s; if (age < 0 || age > 1.9 || (i % 3 === 0) !== lo) continue; const sx = mix(-W * .75, W * .5, out(P(s, 0, 1.55))) - 108 * K; puff(c, sx - (6 + seed(i) * 30) * age * k, G - (8 + 44 * seed(i + 30) * age) * k, (22 + 78 * out(age / 1.9)) * k, .62 * (1 - age / 1.9) * (1 - P(s, 1.2, 1.7) * .8)); } };
     smoke(false); c.save(); c.translate(x, G); c.rotate(lean); c.scale(K * mix(.8, 1, P(t, 0, .9)), K); side(c, t, x / (27 * k) * (1.6 - .6 * u), mix(.62, .9, P(t, 1, 1.7))); c.restore(); smoke(true); c.restore();
     const d = P(t, 2.45, 2.75); if (d) { c.fillStyle = `rgba(7,6,16,${d})`; c.fillRect(0, 0, W, H); }
   }
@@ -110,19 +112,31 @@
     const f = Math.max(1 - P(t, 0, .2), P(t, 3.2, 3.9)); if (f) { c.fillStyle = `rgba(7,10,24,${f})`; c.fillRect(0, 0, W, H); }
   }
 
-  const SCENES = { a: [drift, 9.1, 4.85], b: [party, 3.9, 0] };
+  const SCENES = { a: [drift, 9.1, 4.85, 'extra.mp3'], b: [party, 3.9, 0] };
   const sum = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const ch of s) { const n = ch.charCodeAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return ((b >>> 0).toString(36) + (a >>> 0).toString(36)); };
   const KEYS = { 'pn6emaafpu6w': 'a', '1p7gd2g118daz0': 'b' };
   const which = name => KEYS[sum(String(name || '').toLowerCase().replace(/\s+/g, ''))] || null;
+  // The phone only lets sound start from a tap, so this has to run inside it. go(from) starts it, off() fades it out.
+  function sound(src) {
+    let ctx, out, node; const none = { ready: Promise.resolve(), go() {}, off() {} }; if (!src) return none;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume().catch(() => {}); out = ctx.createGain(); out.connect(ctx.destination); } catch { return none; }
+    let buf = null; const load = fetch(src).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).then(b => { buf = b; }).catch(() => {});
+    return {
+      ready: Promise.race([load, new Promise(r => setTimeout(r, 900))]),
+      go(from) { if (!buf) return; node = ctx.createBufferSource(); node.buffer = buf; node.connect(out); if (from) { out.gain.setValueAtTime(0, ctx.currentTime); out.gain.linearRampToValueAtTime(1, ctx.currentTime + .15); } node.start(0, from); },
+      off() { const n = ctx.currentTime; out.gain.cancelScheduledValues(n); out.gain.setValueAtTime(out.gain.value, n); out.gain.linearRampToValueAtTime(0, n + .3); setTimeout(() => ctx.close().catch(() => {}), 500); }
+    };
+  }
   // Plays over everything. A tap skips it. Resolves when it has gone.
   function play(id, still) {
-    const [draw, len, from] = SCENES[id];
+    const [draw, len, from, src] = SCENES[id], snd = sound(src);
     return new Promise(done => {
       const box = document.createElement('div'), cv = document.createElement('canvas'), c = cv.getContext('2d'); box.id = 'extra'; box.append(cv); box.style.cssText = 'position:fixed;inset:0;z-index:99;background:#06050e;touch-action:none'; cv.style.cssText = 'display:block;width:100%;height:100%'; document.body.append(box);
       const W = box.clientWidth, H = box.clientHeight, w = Math.min(W, H * .75), d = Math.min(2.5, devicePixelRatio || 1); cv.width = W * d; cv.height = H * d; let t0 = null, over = false;
-      const end = () => { if (over) return; over = true; const a = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'both' }); a.onfinish = () => { box.remove(); }; done(); };
-      const f = now => { if (over) return; t0 = t0 ?? now; const t = (now - t0) / 1000 + (still ? from : 0); if (t >= len) return end(); c.setTransform(d, 0, 0, d, (W - w) / 2 * d, 0); c.clearRect(-W, 0, W * 3, H); c.save(); c.beginPath(); c.rect(0, 0, w, H); c.clip(); draw(c, w, H, t); c.restore(); requestAnimationFrame(f); };
-      requestAnimationFrame(f); setTimeout(() => box.addEventListener('pointerup', end), 600);
+      const end = () => { if (over) return; over = true; snd.off(); document.removeEventListener('visibilitychange', hid); const a = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'both' }); a.onfinish = () => { box.remove(); }; done(); };
+      const hid = () => { if (document.hidden) end(); }; document.addEventListener('visibilitychange', hid);
+      const f = now => { if (over) return; if (t0 === null) { t0 = now; snd.go(still ? from : 0); } const t = (now - t0) / 1000 + (still ? from : 0); if (t >= len) return end(); c.setTransform(d, 0, 0, d, (W - w) / 2 * d, 0); c.clearRect(-W, 0, W * 3, H); c.save(); c.beginPath(); c.rect(0, 0, w, H); c.clip(); draw(c, w, H, t); c.restore(); requestAnimationFrame(f); };
+      snd.ready.then(() => requestAnimationFrame(f)); setTimeout(() => box.addEventListener('pointerup', end), 600);
     });
   }
   root.Extra = { which, play, SCENES, sum };
