@@ -1,0 +1,78 @@
+/* Saving. Every record is kept in this browser first, then sent to the person's own private storage.
+   Anything that could not be sent stays in `pending` and is sent again later. */
+(function () {
+  const KEY = 'overload:v1', copy = o => JSON.parse(JSON.stringify(o));
+  // The Android app offers a file on the phone. Everywhere else this is the browser's own storage.
+  const disk = window.OverloadDisk || null;
+  let box = { uid: null, docs: {}, pending: {} }, cloud = null, path = '', sending = false;
+  const read = (k, d) => { try { return JSON.parse((disk ? disk.get(KEY + k) : localStorage.getItem(KEY + k)) || 'null') ?? d; } catch { return d; } };
+  const write = (k, v) => { if (disk) return void (v === null ? disk.del(KEY + k) : disk.put(KEY + k, JSON.stringify(v))); try { v === null ? localStorage.removeItem(KEY + k) : localStorage.setItem(KEY + k, JSON.stringify(v)); } catch {} };
+  box = { ...box, ...read('', {}) };
+  const keep = () => write('', box);
+
+  async function send() {
+    if (!cloud || sending) return;
+    sending = true;
+    for (const id of Object.keys(box.pending)) {
+      const d = box.docs[id], mark = d && d.u;
+      try {
+        const ref = cloud.doc(path + '/' + id);
+        await (d ? ref.set(copy(d)) : ref.delete());
+        if ((box.docs[id] && box.docs[id].u) === mark) delete box.pending[id];
+        Store.where = 'cloud';
+      } catch { Store.where = 'retry'; break; }
+    }
+    keep(); sending = false; Store.onstatus();
+    if (Store.where === 'cloud' && Object.keys(box.pending).length) send();
+  }
+
+  const Store = window.Store = {
+    where: 'opening', name: '', disk, onstatus() {}, copy, read, write, send,
+    get docs() { return box.docs; },
+    list: k => Object.values(box.docs).filter(d => d.k === k).sort((a, b) => a.at - b.at),
+    save(id, data) { box.docs[id] = { ...copy(data), u: Date.now() }; box.pending[id] = 1; keep(); send(); },
+    drop(id) { delete box.docs[id]; box.pending[id] = 1; keep(); send(); },
+    // Adds records from a backup. Returns how many workouts it held, or null if the text is not a backup.
+    restore(text) {
+      let a; try { a = JSON.parse(text); } catch { return null; }
+      const E = window.Engine, one = (v, L) => L.split(' ').includes(v), n = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi, out = {};
+      if (!Array.isArray(a)) return null;
+      for (const d of a) {
+        if (!d || typeof d !== 'object') continue;
+        if (d.k === 'p' && Array.isArray(d.wd) && d.wd.length && d.wd.every(x => n(x, 0, 6)) && n(d.years, 18, 90) && n(d.height, 130, 220) && n(d.bw, 35, 250) && n(d.min, 30, 90) && one(d.goal, 'gain cut recomp strength hold') && one(d.sex, 'm f') && one(d.act, 'sit mix feet heavy') && one(d.exp, 'new mid adv') && one(d.eq, 'gym db bw')) out.profile = { k: 'p', goal: d.goal, sex: d.sex, act: d.act, exp: d.exp, eq: d.eq, years: d.years, height: d.height, bw: d.bw, min: d.min, wd: [...new Set(d.wd)].slice(0, 6), days: Math.min(6, new Set(d.wd).size), age: d.years >= 60 ? 'c' : d.years >= 40 ? 'b' : 'a', risk: d.risk === true, ok: d.ok === true, cur: n(d.cur, 0, 40) ? d.cur : 0, kcalAdj: n(d.kcalAdj, -2000, 2000) ? d.kcalAdj : 0, prio: (Array.isArray(d.prio) ? d.prio : []).filter(m => E.MUSCLES[m]).slice(0, 3), adj: Object.fromEntries(Object.entries(d.adj || {}).filter(([m, v]) => E.MUSCLES[m] && n(v, .1, 10))), swaps: Object.fromEntries(Object.entries(d.swaps || {}).filter(([x, y]) => E.BY[x] && E.BY[y])), since: n(d.since, 1, 1e14) ? d.since : Date.now(), blockStart: n(d.blockStart, 1, 1e14) ? d.blockStart : Date.now() };
+        else if (d.k === 's' && n(d.at, 1, 1e14) && Array.isArray(d.entries)) {
+          const entries = d.entries.filter(e => e && E.BY[e.ex] && Array.isArray(e.sets)).map(e => ({ ex: e.ex, sets: e.sets.filter(x => x && n(x.w, 0, 2000) && n(x.r, 1, 1000) && n(x.rir, 0, 20)).map(x => ({ w: x.w, r: x.r, rir: x.rir })) })).filter(e => e.sets.length);
+          if (entries.length) { const id = 's-' + Math.round(d.at); out[id] = { k: 's', id, at: d.at, day: n(d.day, 0, 6) ? d.day : 0, name: String(d.name || 'Workout').slice(0, 60), entries, ...(n(d.dur, 1, 1440) ? { dur: d.dur } : {}) }; }
+        } else if (d.k === 'w' && n(d.at, 1, 1e14) && n(d.kg, 35, 250)) out['w-' + E.dayKey(d.at)] = { k: 'w', at: d.at, kg: d.kg };
+        else if (d.k === 'c' && n(d.at, 1, 1e14) && ['sleep', 'sore', 'drive'].every(x => n(d[x], 1, 5))) out['c-' + E.weekKey(d.at)] = { k: 'c', at: d.at, sleep: d.sleep, sore: d.sore, drive: d.drive };
+      }
+      const ids = Object.keys(out); if (!ids.length) return null;
+      for (const id of ids) { box.docs[id] = { ...copy(out[id]), u: Date.now() }; box.pending[id] = 1; }
+      keep(); send(); return ids.filter(i => i.startsWith('s-')).length;
+    },
+    wipe() { for (const id of Object.keys(box.docs)) { delete box.docs[id]; box.pending[id] = 1; } keep(); send(); },
+
+    // Resolves to true when stored records differ from what this browser had.
+    async open() {
+      const use = n => window.claude && window.claude.use ? window.claude.use(n) : null;
+      const [db, user] = await Promise.all([use('db'), use('user')]), uid = db && user ? await user.id() : null;
+      if (!uid) throw new Error('signed out');
+      if (box.uid && box.uid !== uid) box = { uid, docs: {}, pending: {} };
+      box.uid = uid; path = 'data/users/' + uid;
+      if (user.profiles) user.profiles([uid]).then(p => { Store.name = (p[uid] && p[uid].name || '').split(' ')[0]; Store.onstatus(); }).catch(() => {});
+      const snap = await db.collection(path).get();
+      // Stored records win, unless this device has a newer change still waiting to be sent.
+      const docs = {};
+      snap.docs.forEach(s => {
+        const x = s.data(), mine = box.docs[s.id];
+        if (!box.pending[s.id]) docs[s.id] = copy(x);
+        else if (mine && mine.u < x.u) { docs[s.id] = copy(x); delete box.pending[s.id]; }
+      });
+      for (const id in box.pending) if (box.docs[id] && !docs[id]) docs[id] = box.docs[id];
+      const sum = o => Object.entries(o).map(([k, x]) => k + x.u).sort().join();
+      const changed = sum(docs) !== sum(box.docs);
+      box.docs = docs; cloud = db; Store.where = 'cloud'; keep(); send(); Store.onstatus();
+      return changed;
+    }
+  };
+})();
