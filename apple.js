@@ -27,4 +27,36 @@
     setTimeout(() => { if (shut) dlg.close(); dlg.style.transition = dlg.style.transform = ''; }, 220);
   };
   dlg.addEventListener('touchend', end); dlg.addEventListener('touchcancel', end);
+
+  // Floating tab bar: the lens follows the open tab, or a finger sliding along the bar.
+  const nav = $('#nav'), row = nav.querySelector('div'), tabs = [...row.querySelectorAll('a')], lens = document.createElement('i');
+  lens.className = 'lens'; lens.setAttribute('aria-hidden', 'true'); row.prepend(lens);
+  const small = matchMedia('(max-width:1023px)'); let timer = 0, held = null, slid = false, skip = false;
+  const at = i => row.style.setProperty('--at', i);
+  const sync = () => { const i = tabs.findIndex(t => t.hasAttribute('aria-current')); if (i < 0 || held !== null || +row.style.getPropertyValue('--at') === i) return; at(i); nav.classList.add('go'); clearTimeout(timer); timer = setTimeout(() => nav.classList.remove('go'), 260); };
+  new MutationObserver(sync).observe(row, { subtree: true, attributes: true, attributeFilter: ['aria-current'] }); sync();
+  const spot = e => { const b = row.getBoundingClientRect(); return Math.max(0, Math.min(tabs.length - 1, (e.clientX - b.left) / b.width * tabs.length - .5)); };
+  row.addEventListener('pointerdown', e => { if (small.matches && e.isPrimary && !e.button) { held = e.clientX; slid = false; } });
+  addEventListener('pointermove', e => {
+    if (held === null || !e.isPrimary || (!slid && Math.abs(e.clientX - held) < 8)) return;
+    slid = true; nav.classList.add('drag'); const p = spot(e); at(p); tabs.forEach((t, i) => t.classList.toggle('at', i === Math.round(p)));
+  });
+  const drop = e => {
+    if (held === null) return;
+    held = null; nav.classList.remove('drag'); tabs.forEach(t => t.classList.remove('at'));
+    if (slid && e.type === 'pointerup') { const i = Math.round(spot(e)); at(i); location.hash = tabs[i].hash; skip = true; setTimeout(() => { skip = false; }, 60); } else if (slid) sync();
+  };
+  addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+  row.addEventListener('click', e => { if (skip) { e.preventDefault(); e.stopPropagation(); } }, true);
+  row.addEventListener('dragstart', e => e.preventDefault());
+
+  // Shrinks after scrolling down a little, and comes back on the way up or at either end.
+  let last = 0, turn = 0;
+  addEventListener('scroll', () => {
+    const y = scrollY, end = document.documentElement.scrollHeight - innerHeight;
+    if ((y > last) !== (last > turn)) turn = last;
+    if (y < 40 || y > end - 30 || y < turn - 24) nav.classList.remove('mini'); else if (y > turn + 40) nav.classList.add('mini');
+    last = y;
+  }, { passive: true });
+  addEventListener('hashchange', () => { nav.classList.remove('mini'); last = turn = 0; });
 })();
